@@ -1,0 +1,39 @@
+PASS globe canvas renders
+PASS landing counts · FAN COMMUNITIES AROUND THE WORLD |  | 7 communities in 5 countries |  | Find your country | Register a community | Artist | All artists | Backstreet Boys | NSYNC
+PASS search → country panel URL · http://127.0.0.1:4300/?country=spain
+PASS Spain panel lists 3 (all artists)
+PASS artist filter → URL /backstreet-boys/spain and 2 cards · http://127.0.0.1:4300/backstreet-boys/spain
+PASS city filter Madrid → 1
+PASS platform filter Telegram → Barcelona only
+PASS Escape closes panel → /backstreet-boys · http://127.0.0.1:4300/backstreet-boys
+PASS browser Back reopens the country
+PASS anon: private WhatsApp link not in page
+PASS anon: public Instagram link shown + hidden count
+PASS anon: request needs sign-in
+PASS verified badge
+PASS route /admin
+PASS route /no-such-artist
+PASS route /community/does-not-exist
+PASS route /community/bsb-estonia
+PASS fan without profile sees profile form with 18+
+PASS profile refused without 18+ confirmation
+PASS request sent
+PASS owner sees pending count
+PASS admin panel shows request with message
+PASS approved
+PASS unsafe WhatsApp host flagged in the form
+PASS member sees private WhatsApp link
+PASS external links open safely
+PASS left community; private link gone
+PASS registered, waiting for review
+PASS anon cannot see it before review
+PASS review queue lists 2 pending · 2
+PASS Portugal now counted · FAN COMMUNITIES AROUND THE WORLD |  | 8 communities in 6 countries |  | Find your country | Register a community | Artist | All artists | Backstreet Boys | NSYNC
+PASS non-staff refused review queue
+PASS invite link created
+PASS invite-only without token
+PASS joined by invitation
+PASS mobile home: no horizontal overflow
+PASS mobile country: no horizontal overflow
+PASS mobile community: no horizontal overflow
+PASS mobile new: no horizontal overflow
