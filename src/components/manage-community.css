@@ -1,0 +1,59 @@
+/* Community administration only. Uses the shared theme tokens. */
+.app:has(.manage-page) .globe { visibility: hidden; }
+.manage-page { outline: none; }
+.manage-page .page-in { max-width: 1080px; }
+.manage-page [hidden] { display: none !important; }
+.manage-back { display: inline-flex; align-items: center; min-height: 36px; margin-bottom: 20px; color: var(--ink2); font-size: 13px; }
+.manage-header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
+.manage-identity { flex: 1 1 220px; min-width: 0; }
+.manage-identity h1 { margin: 0 0 8px; font: 600 clamp(26px,4vw,38px)/1.15 var(--font-display); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.manage-meta { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); }
+.manage-meta > span:nth-child(2) { text-transform: capitalize; }
+.manage-status { border: 1px solid var(--line2); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--ink); }
+.manage-status.status-published { border-color: color-mix(in srgb,var(--ok) 55%,var(--line2)); }
+.manage-status.status-pending_review { border-color: color-mix(in srgb,var(--warn) 55%,var(--line2)); }
+.manage-header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.manage-remove-link { border: 0; color: var(--danger); padding-inline: 8px; font-size: 13px; }
+.manage-remove-link:hover { text-decoration: underline; }
+.manage-nav { display: flex; gap: 4px; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; }
+.manage-nav button { flex: none; border: 0; border-radius: 9px; padding: 0 14px; min-height: 44px; color: var(--ink2); font-size: 14px; display: inline-flex; align-items: center; gap: 7px; }
+.manage-nav button[aria-pressed=true] { color: var(--ink); font-weight: 600; background: var(--tint); }
+.manage-nav button:hover:not(:disabled) { color: var(--ink); background: var(--tint); }
+.manage-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; background: var(--btn-bg); color: var(--btn-fg); border-radius: 999px; font-size: 11px; }
+.manage-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; margin-bottom: 24px; }
+.manage-metric { display: grid; align-content: start; gap: 4px; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.manage-metric strong { font: 600 34px/1.1 var(--font-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.manage-metric span { color: var(--ink2); font-size: 13px; }
+.manage-metric .link { justify-self: start; padding: 0; text-decoration: none; }
+.manage-overview { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.manage-stack { display: grid; gap: 18px; max-width: 800px; }
+.manage-section { min-width: 0; border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px,3vw,26px); }
+.manage-section > header { margin-bottom: 18px; }
+.manage-section h2, .manage-danger h2 { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
+.manage-section > header p { font-size: 14px; margin: 0; }
+.manage-section .form { max-width: 680px; }
+.manage-section .members li { padding: 12px 0; align-items: center; gap: 12px; }
+.manage-member-name { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.manage-member-name strong { font-weight: 550; }
+.manage-member-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.manage-member-actions .link { min-height: 40px; }
+.manage-section .link-row { grid-template-columns: minmax(100px,140px) minmax(0,1fr); }
+.manage-section .links-editor { padding: 12px; }
+.manage-section .link-row .check { margin: 0; }
+.manage-danger { border: 1px solid color-mix(in srgb,var(--danger) 45%,var(--line)); border-radius: 16px; padding: clamp(16px,3vw,26px); }
+.manage-danger h2 { color: var(--danger); }
+.manage-danger form { max-width: 480px; }
+.manage-danger p { max-width: 65ch; }
+@media (max-width: 759px) {
+  .manage-header { align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .manage-header-actions { flex: 1 0 100%; }
+  .manage-back { margin-bottom: 12px; }
+  .manage-nav { margin-bottom: 18px; }
+  .manage-nav button { padding-inline: 12px; }
+  .manage-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .manage-metric { padding: 14px; }
+  .manage-overview { grid-template-columns: 1fr; }
+  .manage-section .members li { align-items: flex-start; flex-wrap: wrap; }
+  .manage-member-name { flex-basis: 100%; }
+  .manage-section .link-row { grid-template-columns: minmax(0,1fr); }
+}

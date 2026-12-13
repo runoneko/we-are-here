@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { message, rank, rpc, safeHref, supabase, KIND_LABEL, SCOPE_LABEL, type Artist, type Category, type Community, type Event, type EventKind, type Link, type Mode, type Role, type Scope } from '../api';
 import { COUNTRIES, countryName } from '../countries';
 import { CONFIG } from '../config';
@@ -7,7 +7,9 @@ import { ImageIcon } from './Icons';
 import { useMeta } from '../seo';
 import { NeedsProfile } from './Account';
 import { Panel, useGoBack } from './Shell';
-import { CommunityCard } from './Directory';
+import { CommunityCard, Logo } from './Directory';
+import { go } from '../route';
+import './manage-community.css';
 
 type AdminData = Community & { myRole: Role; links: Link[]; events: Event[]; openReports: number;
   requests: { id: string; name: string; message: string; at: string }[];
@@ -15,60 +17,116 @@ type AdminData = Community & { myRole: Role; links: Link[]; events: Event[]; ope
   invites: { id: string; expiresAt: string; uses: number; maxUses: number }[] | null };
 const day = (d: string) => new Date(d).toLocaleDateString('en', { day: 'numeric', month: 'short' });
 
-/** Community administration. Every action is checked again by the database; the UI only hides what you cannot do. */
+/** Community administration. The database remains the authority for every action. */
 export function Admin({ id }: { id: string }) {
   useMeta({ title: 'Manage community · We Are Here', noindex: true });
-  const back = useGoBack('/my-space');
-  return <Panel title="Manage community" onBack={back} wide><NeedsProfile why="Sign in to manage your community."><AdminBody id={id} /></NeedsProfile></Panel>;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [id]);
+  return <main className="page manage-page" tabIndex={-1} ref={ref} aria-label="Manage community">
+    <div className="page-in">
+      <a className="manage-back" href="/my-space?tab=communities">← My communities</a>
+      <NeedsProfile why="Sign in to manage your community."><AdminBody key={id} id={id} /></NeedsProfile>
+    </div>
+  </main>;
+}
+const ADMIN_TABS = ['overview', 'details', 'members', 'links', 'meetups', 'settings'] as const;
+type AdminTab = typeof ADMIN_TABS[number];
+const TAB_LABELS: Record<AdminTab, string> = { overview: 'Overview', details: 'Details & images', members: 'Members', links: 'Platforms & links', meetups: 'Meetups', settings: 'Settings' };
+const STATUS_LABELS: Record<Community['status'], string> = { published: 'Published', pending_review: 'Waiting for review', suspended: 'Suspended', archived: 'Archived' };
+function ManageSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return <section className="manage-section"><header><h2>{title}</h2>{description && <p className="muted">{description}</p>}</header>{children}</section>;
 }
 function AdminBody({ id }: { id: string }) {
   const [d, setD] = useState<AdminData | null>(null), [error, setError] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
-  const load = useCallback(() => rpc<AdminData>('community_admin', { p_group: id }).then(setD).catch((e) => setError(message(e))), [id]);
-  useEffect(() => { void load(); }, [load]);
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [removeOpen, setRemoveOpen] = useState(false), [confirmation, setConfirmation] = useState('');
+  const [removing, setRemoving] = useState(false);
+  const load = useCallback(async () => { const data = await rpc<AdminData>('community_admin', { p_group: id }); setD(data); }, [id]);
+  const reload = useCallback(() => { setError(''); return load().catch((e) => setError(message(e))); }, [load]);
+  useEffect(() => { void reload(); }, [reload]);
   async function act(fn: () => Promise<unknown>, done = '') {
     setBusy(true); setError(''); setNote('');
     try { await fn(); setNote(done); await load(); } catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
-  if (!d) return error ? <><p className="error" role="alert">{error}</p><button onClick={() => { setError(''); void load(); }}>Try again</button></> : <p className="muted" role="status">Loading…</p>;
-  const mine = rank(d.myRole), canAdmin = mine >= 3;
-  return <div className="admin">
-    <CommunityCard c={d} />
-    <p className="muted">Your role: <strong>{d.myRole}</strong> · {d.country ? countryName(d.country) : 'International'} · {d.status === 'published' ? 'Published' : d.status === 'pending_review' ? 'Waiting for review' : d.status}{d.verified ? ' · Verified' : ''}</p>
-    {d.verificationLapsed && <p className="box warn">Verification was removed because the name, description, rules, city or links changed. The We Are Here team will review the community again.</p>}
-    {d.status === 'suspended' && <p className="box warn">This community is suspended: its settings are frozen until the We Are Here team reviews it.</p>}
-    {note && <p className="box ok" role="status">{note}</p>}
-    {error && <p className="error" role="alert">{error}</p>}
-
-    <details className="fold" open><summary>Requests <small>{d.requests.length}</small></summary>
-      {d.requests.length === 0 ? <p className="muted">No pending requests.</p> : d.requests.map((r) => <div className="req" key={r.id}>
-        <p><strong>{r.name}</strong> <small className="muted">{day(r.at)}</small></p>{r.message && <p className="quote">{r.message}</p>}
-        <div className="btns"><button className="primary" disabled={busy} onClick={() => act(() => rpc('community_decide', { p_request: r.id, p_approve: true }), r.name + ' is now a member.')}>Approve</button>
-          <button disabled={busy} onClick={() => act(() => rpc('community_decide', { p_request: r.id, p_approve: false }), 'Request declined.')}>Decline</button></div>
-      </div>)}
-    </details>
-
-    <details className="fold"><summary>Members <small>{d.members.length}</small></summary>
-      <ul className="members">{d.members.map((m) => {
-        const manageable = !m.self && rank(m.role) < mine;
-        return <li key={m.ref}><span>{m.name}</span>
-          {canAdmin && manageable ? <select aria-label={'Role of ' + m.name} value={m.role} disabled={busy} onChange={(e) => act(() => rpc('community_set_role', { p_group: d.id, p_member: m.ref, p_role: e.target.value }), 'Role updated.')}>
-            {(['admin', 'moderator', 'member'] as Role[]).filter((r) => rank(r) < mine).map((r) => <option key={r}>{r}</option>)}
-            {!(['admin', 'moderator', 'member'] as Role[]).filter((r) => rank(r) < mine).includes(m.role) && <option>{m.role}</option>}
-          </select> : <span className="role">{m.role}</span>}
-          {manageable && <button className="link" disabled={busy} onClick={() => confirm('Remove ' + m.name + '?') && act(() => rpc('community_remove_member', { p_group: d.id, p_member: m.ref }), 'Member removed.')}>Remove</button>}
-          {d.myRole === 'owner' && !m.self && <button className="link" disabled={busy} onClick={() => confirm(`Make ${m.name} the owner? You will become an administrator.`) && act(() => rpc('community_transfer', { p_group: d.id, p_member: m.ref }), 'Ownership transferred.')}>Make owner</button>}
-        </li>; })}</ul>
-    </details>
-
-    {canAdmin && <Settings d={d} busy={busy} act={act} />}
-    {canAdmin && d.management === 'managed' && <details className="fold"><summary>Logo and banner</summary><Images d={d} onChange={load} /></details>}
-    {canAdmin && <details className="fold"><summary>Platforms and links</summary><LinksForm d={d} busy={busy} act={act} /></details>}
-    {canAdmin && <details className="fold"><summary>Invitations</summary><Invites d={d} busy={busy} act={act} /></details>}
-    {canAdmin && <details className="fold"><summary>Events <small>{d.events.length}</small></summary><Events d={d} busy={busy} act={act} /></details>}
-    <details className="fold"><summary>Reports</summary><p>{d.openReports ? `${d.openReports} open ${d.openReports === 1 ? 'report' : 'reports'} about this community. The We Are Here team reviews them.` : 'No open reports.'}</p></details>
-    {d.myRole === 'owner' && <details className="fold"><summary>Archive community</summary><p>Hides the community from everyone. Only the We Are Here team can restore it.</p>
-      <button className="danger" disabled={busy} onClick={() => confirm('Archive this community?') && act(() => rpc('community_archive', { p_group: d.id }), 'Community archived.')}>Archive</button></details>}
-    <p className="fine">Verification is granted only by the We Are Here team, never by community administrators.</p>
+  if (!d) return error ? <><h1>Manage community</h1><p className="error" role="alert">{error}</p><button onClick={() => void reload()}>Try again</button></> : <p className="muted" role="status">Loading…</p>;
+  const mine = rank(d.myRole), canAdmin = mine >= 3, owner = d.myRole === 'owner';
+  const frozen = d.status === 'suspended' || d.status === 'archived';
+  const tabs = ADMIN_TABS.filter((t) => canAdmin || t === 'overview' || t === 'members');
+  const active = tabs.includes(tab) ? tab : 'overview';
+  const selectTab = (next: AdminTab) => { setTab(next); setNote(''); setError(''); };
+  async function removeCommunity() {
+    if (!d || d.myRole !== 'owner' || frozen || busy || removing || confirmation !== 'REMOVE') return;
+    setRemoving(true); setBusy(true); setError(''); setNote('');
+    try {
+      await rpc('community_archive', { p_group: d.id });
+      // The archived community is excluded from My Space and public discovery.
+      // Replace the current history entry so Back does not reopen the form.
+      go('/my-space?tab=communities', true);
+    } catch (e) { setError(message(e)); setRemoving(false); setBusy(false); }
+  }
+  return <div className="manage-dashboard">
+    <header className="manage-header">
+      <Logo c={d} size={64} />
+      <div className="manage-identity"><h1>{d.name}</h1><div className="manage-meta"><span className={'manage-status status-' + d.status}>{STATUS_LABELS[d.status]}</span><span>{d.myRole}</span><span>{d.country ? countryName(d.country) : 'International'}</span>{d.verified && <span>Verified</span>}</div></div>
+      <div className="manage-header-actions"><a className="ghost" href={'/communities/' + d.slug}>View community</a>{owner && !frozen && <button className="manage-remove-link" type="button" disabled={busy} onClick={() => { selectTab('settings'); setRemoveOpen(true); }}>Remove community</button>}</div>
+    </header>
+    {d.verificationLapsed && <p className="box warn">Verification was removed after a material change. The We Are Here team will review the community again.</p>}
+    {frozen && <p className="box warn">{d.status === 'archived' ? 'This community has been removed from public discovery. Contact We Are Here to restore it.' : 'This community is suspended. Its settings are frozen until the We Are Here team reviews it.'}</p>}
+    {!frozen && <>
+      <nav className="manage-nav" aria-label="Community administration">
+        {tabs.map((t) => <button key={t} type="button" aria-pressed={active === t} disabled={busy} onClick={() => selectTab(t)}>{TAB_LABELS[t]}{t === 'members' && d.requests.length > 0 && <span className="manage-count">{d.requests.length}</span>}</button>)}
+      </nav>
+      {note && <p className="box ok" role="status">{note}</p>}
+      {error && <p className="box warn" role="alert">{error}</p>}
+      <div hidden={active !== 'overview'}>
+        <div className="manage-metrics">
+          {([{ label: 'Members', n: d.members.length, target: 'members' }, { label: 'Pending requests', n: d.requests.length, target: 'members' }, ...(canAdmin ? [{ label: 'Upcoming meetups', n: d.events.length, target: 'meetups' }] : []), { label: 'Open reports', n: d.openReports, target: 'reports' }]).map((m) => <div className="manage-metric" key={m.label}>
+            <strong>{m.n}</strong><span>{m.label}</span>{m.target !== 'reports' && <button className="link" type="button" disabled={busy} onClick={() => selectTab(m.target as AdminTab)}>View →</button>}
+          </div>)}
+        </div>
+        <div className="manage-overview">
+          <ManageSection title="Community status"><p>{d.status === 'pending_review' ? 'Your community is awaiting review before it appears publicly.' : 'Your community is published.'}</p><p className="muted">{d.visibility === 'public' ? 'Public visibility' : 'Unlisted visibility'} · {d.verified ? 'Verified' : 'Not verified'}</p><p className="fine">Only the We Are Here team can grant verification.</p></ManageSection>
+          <ManageSection title="Reports"><p>{d.openReports ? `${d.openReports} open ${d.openReports === 1 ? 'report' : 'reports'}. The We Are Here team reviews them.` : 'No open reports.'}</p></ManageSection>
+        </div>
+      </div>
+      {canAdmin && <div hidden={active !== 'details'} className="manage-stack">
+        <ManageSection title="Community information" description="Edit how your community appears in the directory."><Settings d={d} busy={busy} act={act} /></ManageSection>
+        {d.management === 'managed' && <ManageSection title="Logo and banner"><Images d={d} onChange={reload} /></ManageSection>}
+      </div>}
+      <div hidden={active !== 'members'} className="manage-stack">
+        <ManageSection title="Join requests" description={`${d.requests.length} waiting for a decision`}>
+          {d.requests.length === 0 ? <p className="muted">No pending requests.</p> : d.requests.map((r) => <div className="req" key={r.id}>
+            <p><strong>{r.name}</strong> <small className="muted">{day(r.at)}</small></p>{r.message && <p className="quote">{r.message}</p>}
+            <div className="btns"><button className="primary" disabled={busy} onClick={() => act(() => rpc('community_decide', { p_request: r.id, p_approve: true }), r.name + ' is now a member.')}>Approve</button><button disabled={busy} onClick={() => act(() => rpc('community_decide', { p_request: r.id, p_approve: false }), 'Request declined.')}>Decline</button></div>
+          </div>)}
+        </ManageSection>
+        <ManageSection title="Members" description={`${d.members.length} members on We Are Here`}>
+          <ul className="members manage-members">{d.members.map((m) => {
+            const manageable = !m.self && rank(m.role) < mine;
+            return <li key={m.ref}><span className="manage-member-name"><strong>{m.name}{m.self && ' (you)'}</strong><small className="muted">Joined {day(m.since)}</small></span><div className="manage-member-actions">
+              {canAdmin && manageable ? <select aria-label={'Role of ' + m.name} value={m.role} disabled={busy} onChange={(e) => act(() => rpc('community_set_role', { p_group: d.id, p_member: m.ref, p_role: e.target.value }), 'Role updated.')}>
+                {(['admin', 'moderator', 'member'] as Role[]).filter((r) => rank(r) < mine).map((r) => <option key={r}>{r}</option>)}
+              </select> : <span className="role">{m.role}</span>}
+              {manageable && <button className="link" disabled={busy} onClick={() => confirm('Remove ' + m.name + '?') && act(() => rpc('community_remove_member', { p_group: d.id, p_member: m.ref }), 'Member removed.')}>Remove</button>}
+              {owner && !m.self && <button className="link" disabled={busy} onClick={() => confirm(`Make ${m.name} the owner? You will become an administrator.`) && act(() => rpc('community_transfer', { p_group: d.id, p_member: m.ref }), 'Ownership transferred.')}>Make owner</button>}
+            </div></li>;
+          })}</ul>
+        </ManageSection>
+        {canAdmin && <ManageSection title="Invitations"><Invites d={d} busy={busy} act={act} /></ManageSection>}
+      </div>
+      {canAdmin && <div hidden={active !== 'links'} className="manage-stack"><ManageSection title="Platforms and links" description="Keep your community connected to the places where your fans already meet."><LinksForm d={d} busy={busy} act={act} /></ManageSection></div>}
+      {canAdmin && <div hidden={active !== 'meetups'} className="manage-stack"><ManageSection title="Fan meetups" description="Add or remove gatherings organised by your community."><Events d={d} busy={busy} act={act} /></ManageSection></div>}
+      {canAdmin && <div hidden={active !== 'settings'} className="manage-stack">
+        <ManageSection title="Access and ownership"><p>Your role is <strong>{d.myRole}</strong>.</p><p className="muted">You can edit visibility and joining rules in Details &amp; images. {owner && 'You can transfer ownership from Members.'}</p><button className="ghost" type="button" disabled={busy} onClick={() => selectTab('details')}>Edit community details</button></ManageSection>
+        {owner && <section className="manage-danger"><div><h2>Remove community</h2><p>Remove this listing from public discovery and My Space. Its records are archived, not permanently erased. External groups are not affected.</p></div>
+          {!removeOpen ? <button className="danger" type="button" disabled={busy} onClick={() => setRemoveOpen(true)}>Remove community</button> : <form onSubmit={(e) => { e.preventDefault(); void removeCommunity(); }}>
+            <p className="muted">Only We Are Here staff can restore an archived community. To confirm, type <strong>REMOVE</strong>.</p>
+            <label>Confirmation<input value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" spellCheck={false} disabled={busy} /></label>
+            <div className="btns"><button className="danger" type="submit" disabled={busy || confirmation !== 'REMOVE'}>{removing ? 'Removing…' : 'Confirm removal'}</button><button type="button" disabled={busy} onClick={() => { setRemoveOpen(false); setConfirmation(''); }}>Cancel</button></div>
+          </form>}
+        </section>}
+      </div>}
+    </>}
   </div>;
 }
 type Act = (fn: () => Promise<unknown>, done?: string) => Promise<void>;
@@ -77,8 +135,7 @@ function Settings({ d, busy, act }: { d: AdminData; busy: boolean; act: Act }) {
   const [artists, setArtists] = useState<Artist[]>([]), [sel, setSel] = useState((d.artists || []).map((a) => a.slug)), [cat, setCat] = useState<Category>(d.category), [cats, setCats] = useState<Category[]>(d.categories || []);
   useEffect(() => { rpc<Artist[]>('community_artists').then(setArtists).catch(() => {}); }, []);
   const intl = f.scope === 'international';
-  return <details className="fold"><summary>Settings</summary>
-    <form className="form" onSubmit={(e) => { e.preventDefault(); void act(() => rpc('community_update', { p_group: d.id, p: { name: f.name, description: f.description, rules: f.rules, membershipMode: f.membershipMode, visibility: f.visibility, scope: f.scope,
+  return <form className="form" onSubmit={(e) => { e.preventDefault(); void act(() => rpc('community_update', { p_group: d.id, p: { name: f.name, description: f.description, rules: f.rules, membershipMode: f.membershipMode, visibility: f.visibility, scope: f.scope,
       country: intl ? null : f.country, city: intl ? null : f.city || null, region: f.scope === 'regional' ? f.region || null : null, artists: sel, category: cat, categories: cats, languages: f.languages.split(/[,\s]+/).filter(Boolean) } }), 'Settings saved.'); }}>
       <label>Name<input required minLength={3} maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
       <ArtistsPicker artists={artists} value={sel} onChange={setSel} />
@@ -93,7 +150,7 @@ function Settings({ d, busy, act }: { d: AdminData; busy: boolean; act: Act }) {
       <ModePicker value={f.membershipMode} onChange={(m) => setF({ ...f, membershipMode: m })} />
       <label>Visibility<select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value as 'public' | 'unlisted' })}><option value="public">Public: on the globe and in the directory</option><option value="unlisted">Unlisted: only people with the link</option></select></label>
       <button className="primary" disabled={busy}>Save settings</button>
-    </form></details>;
+    </form>;
 }
 /** Logo and banner: uploaded to our own function, which checks, decodes, resizes and re-encodes them (so EXIF and GPS data never reach the public). */
 function Images({ d, onChange }: { d: AdminData; onChange: () => void }) {
@@ -155,7 +212,7 @@ function ReviewLinks({ links }: { links?: { platform: string; url: string; priva
   if (!links?.length) return <p className="fine">No links.</p>;
   return <ul className="plain">{links.map((l, i) => <li key={i}><strong>{l.platform}</strong>{l.private ? ' (members only)' : ''}: {safeHref(l.url) ? <a href={safeHref(l.url)} target="_blank" rel="noopener noreferrer nofollow ugc">{l.url}</a> : l.url}</li>)}</ul>;
 }
-/** Oneko staff: publish new communities, verify, handle reports, claims, requests, artists, duplicates and images. The database refuses this for everyone else. */
+/** Platform staff: publish new communities, verify, handle reports, claims, requests, artists, duplicates and images. The database refuses this for everyone else. */
 export function Review() {
   useMeta({ title: 'Review · We Are Here', noindex: true });
   const back = useGoBack('/');
