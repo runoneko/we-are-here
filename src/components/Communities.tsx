@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { message, rpc, CATEGORY_LABEL, SCOPE_LABEL, type Category, type Community, type Page as PageOf, type Scope } from '../api';
 import { COUNTRIES, countryFromSlug, countryName, countrySlug, flag } from '../countries';
 import { useMeta } from '../seo';
 import { CommunityCard, MODE_LABEL, PLATFORMS, PLATFORM_LABEL } from './Directory';
-import { FilterIcon, PlatformIcon, SearchIcon } from './Icons';
+import { FilterIcon, SearchIcon } from './Icons';
 import { Chip, Empty, ErrorBox, Page, Pager, SaveButton, Skeletons, useDebounced, useQuery } from './ui';
 import { track } from '../analytics';
 
@@ -48,26 +48,55 @@ export function DirectoryList({ fixed = {}, hide = [], empty }: { fixed?: Record
   const sort = get('sort') || (get('q') ? 'relevance' : 'name');
   const show = (k: string) => !hide.includes(k) && !(k in fixed);
   const loading = !data && !error;
+  const filterId = useId();
+  const advancedKeys = ['category', 'scope', 'mode', 'verified', 'international', 'management'];
+  const advancedCount = advancedKeys.filter((k) => show(k) && params.get(k)).length;
+  const filterLabel = (k: string, v: string): string => {
+    switch (k) {
+      case 'q': return `Search: ${v}`;
+      case 'country': return countryName(v.toUpperCase());
+      case 'city': return cities.find((c) => c.city.toLowerCase() === v)?.city || v;
+      case 'artist': return artists.find((a) => a.slug === v)?.name || v;
+      case 'language': return langName(v);
+      case 'platform': return PLATFORM_LABEL[v] || v;
+      case 'category': return CATEGORY_LABEL[v as Category] || v;
+      case 'scope': return `Reach: ${SCOPE_LABEL[v as Scope] || v}`;
+      case 'mode': return MODE_LABEL[v] || v;
+      case 'verified': return 'Verified';
+      case 'international': return 'International';
+      case 'management': return v === 'managed' ? 'Managed on We Are Here' : 'Listed only';
+      default: return v;
+    }
+  };
+  const removeFilter = (k: string) => {
+    if (k === 'q') setText('');
+    set(k === 'country' ? { country: null, city: null } : { [k]: null });
+  };
 
   return <div className="dir">
     <div className="dir-bar">
       <label className="searchbox"><SearchIcon /><span className="sr">Search communities</span>
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by name, artist, city…" maxLength={120} enterKeyHint="search" /></label>
-      <button className="filter-toggle" aria-expanded={open} aria-controls="dir-filters" onClick={() => setOpen((o) => !o)}><FilterIcon /> Filters{active ? <b className="count-dot">{active}</b> : null}</button>
       <label className="sort">Sort<select value={sort} onChange={(e) => set({ sort: e.target.value })}>
         {get('q') && <option value="relevance">Best match</option>}<option value="name">A to Z</option><option value="recent">Recently added</option></select></label>
     </div>
-    <div className="dir-body">
-      <aside id="dir-filters" className={'filters-col' + (open ? ' open' : '')} aria-label="Filters">
+    <div className="dir-controls" role="group" aria-label="Filters">
+      <div className="dir-quick">
         {show('country') && <label>Country<select value={get('country')} onChange={(e) => set({ country: e.target.value || null, city: null })}>
           <option value="">Anywhere</option>{(facets?.countries.length ? facets.countries.map((c) => ({ code: c.code, name: countryName(c.code), n: c.n })) : COUNTRIES.map((c) => ({ ...c, n: 0 })))
             .sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.code} value={c.code}>{c.name}{c.n ? ` (${c.n})` : ''}</option>)}</select></label>}
         {show('city') && country && cities.length > 0 && <label>City<select value={get('city')} onChange={(e) => set({ city: e.target.value || null })}><option value="">Any city</option>{cities.map((c) => <option key={c.city} value={c.city.toLowerCase()}>{c.city} ({c.n})</option>)}</select></label>}
         {show('artist') && <label>Artist<select value={get('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any artist</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
         {show('language') && <label>Language<select value={get('language')} onChange={(e) => set({ language: e.target.value || null })}><option value="">Any language</option>{(facets?.languages || []).map((l) => <option key={l.code} value={l.code}>{langName(l.code)} ({l.n})</option>)}</select></label>}
+        {show('platform') && <label>Platform<select value={get('platform')} onChange={(e) => set({ platform: e.target.value || null })} aria-describedby={filterId + '-platform-note'}>
+          <option value="">Any platform</option>{PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></label>}
+        <button type="button" className="filter-toggle" aria-expanded={open} aria-controls={filterId} onClick={() => setOpen((o) => !o)}>
+          <FilterIcon /> More filters{advancedCount > 0 && <b className="count-dot">{advancedCount}</b>}
+        </button>
+      </div>
+      <p className="dir-platform-note" id={filterId + '-platform-note'}>Only public platforms are searchable. Private group links remain private.</p>
+      <div id={filterId} className="dir-advanced" hidden={!open}>
         <fieldset><legend>Type</legend><div className="chips">{(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => <Chip key={c} on={get('category') === c} onClick={() => set({ category: get('category') === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}</div></fieldset>
-        <fieldset><legend>Platform</legend><div className="chips">{PLATFORMS.map((p) => <Chip key={p} on={get('platform') === p} onClick={() => set({ platform: get('platform') === p ? null : p })}><PlatformIcon platform={p} />{PLATFORM_LABEL[p]}</Chip>)}</div>
-          <p className="fine">Only platforms shown publicly count. Private group links are never listed or searchable.</p></fieldset>
         {show('scope') && <fieldset><legend>Reach</legend><div className="chips">{(Object.keys(SCOPE_LABEL) as Scope[]).map((s) => <Chip key={s} on={get('scope') === s} onClick={() => set({ scope: get('scope') === s ? null : s })}>{SCOPE_LABEL[s]}</Chip>)}</div></fieldset>}
         <fieldset><legend>How to join</legend><div className="chips">{Object.entries(MODE_LABEL).map(([k, v]) => <Chip key={k} on={get('mode') === k} onClick={() => set({ mode: get('mode') === k ? null : k })}>{v}</Chip>)}</div></fieldset>
         <fieldset><legend>More</legend><div className="chips">
@@ -75,8 +104,16 @@ export function DirectoryList({ fixed = {}, hide = [], empty }: { fixed?: Record
           {show('international') && <Chip on={get('international') === '1'} onClick={() => set({ international: get('international') === '1' ? null : '1' })}>International</Chip>}
           <Chip on={get('management') === 'managed'} onClick={() => set({ management: get('management') === 'managed' ? null : 'managed' })}>Managed on We Are Here</Chip>
           <Chip on={get('management') === 'listed'} onClick={() => set({ management: get('management') === 'listed' ? null : 'listed' })}>Listed only</Chip></div></fieldset>
-        {active > 0 && <button className="link" onClick={clear}>Clear all filters</button>}
-      </aside>
+      </div>
+      {active > 0 && <div className="dir-active" aria-label="Active filters">
+        {KEYS.filter((k) => k !== 'sort' && !(k in fixed) && params.get(k)).map((k) => {
+          const label = filterLabel(k, params.get(k)!);
+          return <button type="button" key={k} className="dir-filter-pill" aria-label={`Remove filter: ${label}`} onClick={() => removeFilter(k)}><span>{label}</span><span aria-hidden="true">×</span></button>;
+        })}
+        <button type="button" className="link" onClick={clear}>Clear all filters</button>
+      </div>}
+    </div>
+    <div className="dir-body">
       <section className="results" aria-live="polite" aria-busy={loading}>
         {data && <p className="result-count">{data.total === 0 ? 'No communities' : `${data.total} ${data.total === 1 ? 'community' : 'communities'}`}</p>}
         {error && <ErrorBox text={error} onRetry={() => setTick((t) => t + 1)} />}
