@@ -38,7 +38,7 @@ export const THEMES: Theme[] = [
     swatches: ['#050507', '#0A1636', '#0047AB', '#2B85FF', '#F8FAFC'],
     tokens: { bg: '#050507', surface: '#0A1636', surface2: '#10214D', ink: '#F8FAFC', ink2: '#A7B6D6', accent: '#4D9AFF', accentHover: '#8DBEFF', highlight: '#9CC4FF',
       btnBg: '#2B85FF', btnFg: '#050507', line: '#1B2D5E', line2: '#2F4684', focus: '#6FB0FF', inputBg: '#070D22',
-      globeBg: '#050507', land: '#0B1330', outline: '#050507', density1: '#0A3A87', density2: '#0047AB', density3: '#2B85FF', selected: '#F8FAFC', hover: '#F8FAFC',
+      globeBg: '#050507', land: '#182B50', outline: '#38547C', density1: '#2454A0', density2: '#367DD5', density3: '#65B0FF', selected: '#F8FAFC', hover: '#F8FAFC',
       ok: '#6FDC9A', warn: '#F5C26B', danger: '#FF8F8F' } },
   { id: 'backstreets-back', name: 'Backstreet’s Back', collection: 'backstreet-boys', scheme: 'dark',
     swatches: ['#111113', '#8E9092', '#F4F4F2', '#D9A726', '#8B3A2B'],
@@ -50,7 +50,7 @@ export const THEMES: Theme[] = [
     swatches: ['#B81D24', '#5E0B10', '#0B0B0D', '#FFFFFF', '#E5B887'],
     tokens: { bg: '#0B0B0D', surface: '#170A0C', surface2: '#25090D', ink: '#FFFFFF', ink2: '#E5B887', accent: '#E5B887', accentHover: '#F4D2AE', highlight: '#F2CBA0',
       btnBg: '#B81D24', btnFg: '#FFFFFF', line: '#3A1519', line2: '#6A262B', focus: '#F2CBA0', inputBg: '#0E0809',
-      globeBg: '#0B0B0D', land: '#1C0C0F', outline: '#0B0B0D', density1: '#5E0B10', density2: '#B81D24', density3: '#E5B887', selected: '#FFFFFF', hover: '#FFFFFF',
+      globeBg: '#0B0B0D', land: '#3D2028', outline: '#70414A', density1: '#8A2635', density2: '#C63B48', density3: '#E5B887', selected: '#FFFFFF', hover: '#FFFFFF',
       ok: '#78D69C', warn: '#F5C26B', danger: '#FF9A8A' } },
 ];
 export const themeById = (id: string | null | undefined) => THEMES.find((t) => t.id === id) || THEMES[0];
