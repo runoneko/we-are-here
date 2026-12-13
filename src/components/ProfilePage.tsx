@@ -18,7 +18,7 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean } = {}) {
       <p>Your display name is shown only to administrators of communities you join or ask to join. Member lists are never public; communities show only a member count. We never show your email or location.</p></details>
     {profile?.platformAdmin && <details className="fold"><summary>We Are Here team</summary><a className="manage" href="/admin/review">Review communities and reports</a></details>}
     <details className="fold"><summary>Delete my We Are Here data</summary>
-      <p>Leaves every community, withdraws your requests and deletes your profile. Communities you own pass to your highest-ranked co-administrator, or are archived if nobody else is left. Your sign-in account is shared with other ONEKO apps and is not deleted here.</p>
+      <p>Leaves every community, withdraws your requests and deletes your profile. Communities you own pass to your highest-ranked co-administrator, or are archived if nobody else is left. Your shared sign-in account is not deleted here.</p>
       <button className="danger" disabled={busy} onClick={async () => {
         if (!confirm('Delete your We Are Here profile and leave all communities?')) return;
         setBusy(true); setError(''); try { await rpc('community_delete_me'); await refreshProfile(); } catch (x) { setError(message(x)); } finally { setBusy(false); }

@@ -91,7 +91,7 @@ export function CommunityView({ slug }: { slug: string }) {
       <p className="fine">Fan-organised. Not an official event by any artist.</p></section>}
     {c.rules && <details className="fold" open><summary>Community rules</summary><p className="desc">{c.rules}</p></details>}
     {reporting && <NeedsProfile why="Sign in to report this community."><ReportForm id={c.id} onDone={() => { setReporting(false); setNote('Thanks. The We Are Here team will review your report.'); }} /></NeedsProfile>}
-    {listed && <p className="fine">Information on this page was collected from public sources by the ONEKO team{c.listing?.reviewedAt ? ` and last checked on ${new Date(c.listing.reviewedAt).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.</p>}
+    {listed && <p className="fine">Information on this page was collected from public sources by the We Are Here team{c.listing?.reviewedAt ? ` and last checked on ${new Date(c.listing.reviewedAt).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.</p>}
   </Panel>;
 }
 type Act = (fn: () => Promise<unknown>, done?: string) => Promise<void>;
@@ -135,12 +135,12 @@ function ShareButton({ name }: { name: string }) {
 function ListedBox({ c, onDone, reload }: { c: CommunityPage; onDone: (t: string) => void; reload: () => Promise<unknown> }) {
   const [mode, setMode] = useState<'' | 'claim' | 'correction' | 'removal'>('');
   return <div className="box listed">
-    <p><strong>Listed, not managed.</strong> The ONEKO team added this community from public information. It has no owner here, so there is no membership, no join requests and no private links. Contact it through its own channels below.</p>
+    <p><strong>Listed, not managed.</strong> The We Are Here team added this community from public information. It has no owner here, so there is no membership, no join requests and no private links. Contact it through its own channels below.</p>
     {c.me.claim === 'pending' ? <p className="muted">Your claim is waiting for review.</p> : !mode && <div className="btns">
       {c.claimable !== false && <button className="primary" onClick={() => setMode('claim')}>Claim this community</button>}
       <button onClick={() => setMode('correction')}>Request a correction</button><button className="link" onClick={() => setMode('removal')}>Ask to remove it</button></div>}
-    {mode === 'claim' && <NeedsProfile why="Sign in to claim this community."><ClaimForm id={c.id} onDone={() => { setMode(''); onDone('Claim sent. The ONEKO team will review your evidence privately.'); void reload(); }} onCancel={() => setMode('')} /></NeedsProfile>}
-    {(mode === 'correction' || mode === 'removal') && <NeedsProfile why="Sign in to send a request."><ChangeForm id={c.id} kind={mode} onDone={() => { setMode(''); onDone('Thanks. The ONEKO team will look at your request.'); }} onCancel={() => setMode('')} /></NeedsProfile>}
+    {mode === 'claim' && <NeedsProfile why="Sign in to claim this community."><ClaimForm id={c.id} onDone={() => { setMode(''); onDone('Claim sent. The We Are Here team will review your evidence privately.'); void reload(); }} onCancel={() => setMode('')} /></NeedsProfile>}
+    {(mode === 'correction' || mode === 'removal') && <NeedsProfile why="Sign in to send a request."><ChangeForm id={c.id} kind={mode} onDone={() => { setMode(''); onDone('Thanks. The We Are Here team will look at your request.'); }} onCancel={() => setMode('')} /></NeedsProfile>}
   </div>;
 }
 function ClaimForm({ id, onDone, onCancel }: { id: string; onDone: () => void; onCancel: () => void }) {
@@ -148,7 +148,7 @@ function ClaimForm({ id, onDone, onCancel }: { id: string; onDone: () => void; o
   return <form className="form" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(''); try { const p_ticket = await cap.ticket(); await rpc('community_claim_start', { p_group: id, p_evidence: ev, p_contact: contact || null, p_ticket }); onDone(); } catch (x) { setError(message(x)); } finally { setBusy(false); } }}>
     <label>How can we confirm you run this community?<textarea required minLength={20} maxLength={2000} rows={5} value={ev} onChange={(e) => setEv(e.target.value)} placeholder="For example: you are an administrator of its Instagram account, you created its group, or you can post a code on its page." /></label>
     <label>How can we reach you? (optional)<input maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="An email address or a handle" /></label>
-    <p className="fine">Only the ONEKO team reads this, and only to decide this claim. It is never shown publicly. Approval is a human decision and can be refused.</p>
+    <p className="fine">Only the We Are Here team reads this, and only to decide this claim. It is never shown publicly. Approval is a human decision and can be refused.</p>
     {cap.widget}<div className="btns"><button className="primary" disabled={busy || !cap.ready}>Send claim</button><button type="button" onClick={onCancel}>Cancel</button></div><p role="alert" className="error">{error}</p>
   </form>;
 }

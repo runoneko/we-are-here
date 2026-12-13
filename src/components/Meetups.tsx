@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { message, rpc, safeHref, KIND_LABEL, type EventKind, type Page as PageOf } from '../api';
 import { COUNTRIES, countryName, flag } from '../countries';
 import { useMeta } from '../seo';
-import { Chip, Empty, ErrorBox, Page, Pager, useQuery } from './ui';
-import { MeetupsIcon } from './Icons';
+import { Empty, ErrorBox, Page, Pager, useQuery } from './ui';
+import { FilterIcon, MeetupsIcon } from './Icons';
 
 export interface Meetup { id: string; title: string; startsOn: string; city: string | null; country: string | null; url: string | null; kind: EventKind; format: 'in_person' | 'online'; membersOnly?: boolean; community: { slug: string; name: string; artists?: string[] } }
 const day = (d: string) => new Date(d + 'T12:00:00Z');
@@ -36,18 +36,25 @@ export function MeetupsPage() {
     rpc<PageOf<Meetup>>('community_meetups', { p }).then((d) => n === seq.current && setData(d)).catch((e) => { if (n === seq.current) { setError(message(e)); setData(null); } });
   }, [params.toString(), tick]);                                           // eslint-disable-line react-hooks/exhaustive-deps
   const active = ['artist', 'country', 'city', 'from', 'to', 'format', 'kind', 'group'].filter((k) => g(k)).length;
+  const advancedCount = ['from', 'to', 'kind', 'group'].filter((k) => g(k)).length;
+  const [more, setMore] = useState(() => advancedCount > 0);
   let last = '';
-  return <Page kicker="Meetups" title="Fan meetups" lead="Gatherings organised by fans and fan communities. They are not official concerts or events by any artist."
+  return <Page title="Fan meetups" lead="Gatherings organised by fans and fan communities. They are not official concerts or events by any artist."
     actions={<a className="ghost" href="/communities">Find a community to organise one</a>}>
     <div className="meet-filters" role="group" aria-label="Filters">
-      <label>Artist<select value={g('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any artist</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>
-      <label>Country<select value={g('country').toUpperCase()} onChange={(e) => set({ country: e.target.value || null })}><option value="">Anywhere</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}</select></label>
-      <label>City<input value={g('city')} maxLength={80} onChange={(e) => set({ city: e.target.value.toLowerCase() || null })} placeholder="Any city" /></label>
-      <label>From<input type="date" value={g('from')} onChange={(e) => set({ from: e.target.value || null })} /></label>
-      <label>Until<input type="date" value={g('to')} onChange={(e) => set({ to: e.target.value || null })} /></label>
-      <fieldset><legend>Where</legend><div className="chips"><Chip on={g('format') === 'in_person'} onClick={() => set({ format: g('format') === 'in_person' ? null : 'in_person' })}>In person</Chip><Chip on={g('format') === 'online'} onClick={() => set({ format: g('format') === 'online' ? null : 'online' })}>Online</Chip></div></fieldset>
-      <fieldset><legend>Kind</legend><div className="chips">{(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <Chip key={k} on={g('kind') === k} onClick={() => set({ kind: g('kind') === k ? null : k })}>{KIND_LABEL[k]}</Chip>)}</div></fieldset>
-      {active > 0 && <button className="link" onClick={() => set({ artist: null, country: null, city: null, from: null, to: null, format: null, kind: null, group: null })}>Clear filters</button>}
+      <div className="meet-quick">
+        <label>Artist<select value={g('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any artist</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>
+        <label>Country<select value={g('country').toUpperCase()} onChange={(e) => set({ country: e.target.value || null })}><option value="">Anywhere</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}</select></label>
+        <label>City<input value={g('city')} maxLength={80} onChange={(e) => set({ city: e.target.value.toLowerCase() || null })} placeholder="Any city" /></label>
+        <label>Where<select value={g('format')} onChange={(e) => set({ format: e.target.value || null })}><option value="">Any format</option><option value="in_person">In person</option><option value="online">Online</option></select></label>
+        <button type="button" className="filter-toggle" aria-expanded={more} aria-controls="meet-advanced" onClick={() => setMore((v) => !v)}><FilterIcon />More filters{advancedCount > 0 && <span className="count-dot">{advancedCount}</span>}</button>
+      </div>
+      <div className="meet-advanced" id="meet-advanced" hidden={!more}>
+        <label>From<input type="date" value={g('from')} onChange={(e) => set({ from: e.target.value || null })} /></label>
+        <label>Until<input type="date" value={g('to')} onChange={(e) => set({ to: e.target.value || null })} /></label>
+        <label>Kind<select value={g('kind')} onChange={(e) => set({ kind: e.target.value || null })}><option value="">Any kind</option>{(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
+      </div>
+      {active > 0 && <div className="meet-active"><span>{active} active {active === 1 ? 'filter' : 'filters'}</span><button type="button" className="link" onClick={() => set({ artist: null, country: null, city: null, from: null, to: null, format: null, kind: null, group: null })}>Clear filters</button></div>}
     </div>
     {error && <ErrorBox text={error} onRetry={() => setTick((t) => t + 1)} />}
     {!data && !error && <div className="skel-list" role="status" aria-label="Loading meetups">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-b meetup-skel" />)}</div>}

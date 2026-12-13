@@ -82,8 +82,7 @@ export function About({ onClose }: { onClose: () => void }) {
       <p>Each community chooses how people join: open, on request, by invitation, or listed for information only. Private group links are shown only to approved members.</p></details>
     <details className="fold"><summary>Safety</summary>
       <p>We Are Here is for adults (18+). New communities are reviewed before they appear. Report anything that looks wrong from the community page. We never show members' email addresses or locations.</p></details>
-    <details className="fold"><summary>Part of the ONEKO fandom family</summary>
-      <p>Built by ONEKO OÜ, alongside Millennium Lights and I Was There. Independent fan project, not affiliated with any artist or their management.</p></details>
+    <p className="fine">We Are Here is an independent fan project, not affiliated with any artist or their management.</p>
     <p className="fine"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
   </Panel>;
 }
