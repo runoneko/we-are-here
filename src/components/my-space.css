@@ -1,0 +1,82 @@
+/* My Space: one tab indicator, consistent empty states and community cards. */
+.my-space-content .space-tabs {
+  gap: 6px;
+  padding: 2px 2px 0;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.my-space-content .space-tabs a {
+  position: relative;
+  margin: 0;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 9px 9px 0 0;
+  box-shadow: none;
+}
+.my-space-content .space-tabs a:hover {
+  color: var(--ink);
+  background: var(--tint);
+}
+.my-space-content .space-tabs a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.my-space-content .space-tabs a:focus-visible {
+  outline-offset: -2px;
+}
+
+.my-space-content .empty-state {
+  padding: 28px 0;
+  text-align: center;
+}
+.my-space-content .space-actions {
+  display: grid;
+  gap: 12px;
+  width: min(260px, 100%);
+  margin: 18px auto 0;
+}
+.my-space-content .space-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Match the directory cards without the extra horizontal rule. */
+.my-space-content .cards.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 12px;
+}
+.my-space-content .cards.grid .card-wrap {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+.my-space-content .cards.grid .card-wrap .card {
+  border: 0;
+  border-radius: 16px;
+  padding: 16px 48px 16px 16px;
+  min-height: 112px;
+}
+.my-space-content .cards.grid .card-wrap:hover {
+  border-color: var(--accent);
+}
+.my-space-content .cards.grid .card-wrap > .save {
+  right: 4px;
+}
+@media (max-width: 600px) {
+  .my-space-content .cards.grid { grid-template-columns: minmax(0, 1fr); }
+  .my-space-content .space-tabs a { padding-inline: 12px; }
+}
