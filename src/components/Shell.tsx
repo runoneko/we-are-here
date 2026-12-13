@@ -83,7 +83,20 @@ export function About({ onClose }: { onClose: () => void }) {
     <details className="fold"><summary>Safety</summary>
       <p>We Are Here is for adults (18+). New communities are reviewed before they appear. Report anything that looks wrong from the community page. We never show members' email addresses or locations.</p></details>
     <p className="fine">We Are Here is an independent fan project, not affiliated with any artist or their management.</p>
-    <p className="fine"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+    <nav className="about-legal" aria-label="Legal">
+      <a href="/privacy">
+        <span>Privacy</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </a>
+      <a href="/terms">
+        <span>Terms</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </a>
+    </nav>
   </Panel>;
 }
 export const NotConnected = () => <p className="notice">We Are Here is not connected to its database yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.</p>;

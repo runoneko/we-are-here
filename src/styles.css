@@ -628,3 +628,39 @@ a.ghost:hover, a.chip:hover { color: var(--ink); }
     padding: 0 2px;
   }
 }
+
+
+/* About legal navigation */
+.about-legal {
+  margin-top: 12px;
+}
+
+.about-legal a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--ink);
+  font-size: 15px;
+  text-decoration: none !important;
+}
+
+.about-legal a + a {
+  border-top: 1px solid var(--line);
+}
+
+.about-legal a:hover {
+  color: var(--accent);
+}
+
+.about-legal svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--ink2);
+}
