@@ -202,6 +202,11 @@ See `docs/THEMES.md` (registry, adding collections, accessibility). Screenshots 
 - Turnstile: Edge Function `supabase/functions/turnstile`; env vars in `.env.example`. Set `community.settings` `captcha_required` to `false` only for local work.
 - Legal drafts: `src/legal/content.ts` is the single source for `/privacy`, `/terms` and `docs/legal/*.md` (`npm run legal`). They contain `[bracketed]` items ONEKO OÜ must complete; they are drafts, not legal advice.
 
+## Pass 04–05 (directory, visual identity, discovery)
+Read in this order: `CHANGELOG.md` → `DIRECTORY-ARCHITECTURE.md` → `DESIGN-SYSTEM.md` → `VISUAL-AUDIT.md` → `SECURITY-AUDIT-PASS04-05.md` → `PERFORMANCE-REPORT.md` → `PREVIEW-DEPLOYMENT.md` (section "Pass 04–05 additions"). Test evidence: `docs/test-results-pass04-05.txt` (unit 34/34, DB 84/84, geometry 215/215, auth redirect 50/50, themes 42/42, axe 100 page×theme runs with 0 violations, security suite 0 failures). Routes: `/communities`, `/communities/:slug`, `/artists/:slug`, `/countries/:code`, `/meetups`, `/my-space`.
+Migrations to apply after 0002: `20261214_0003a_platforms.sql`, then `20261214_0003_directory.sql`. Rollback: `supabase/rollback/20261214_0003_rollback.sql` (regenerate with `npx tsx scripts/build-rollback-0003.ts` after any edit of 0003). Edge Function: `supabase/functions/community-media`.
+Performance data: `npx tsx scripts/perf-directory.ts` (synthetic datasets only).
+
 ## 9. Deployment
 
 See `PREVIEW-DEPLOYMENT.md` for the full pass-02 sequence (both migrations, Turnstile keys, Edge Function, CSP check). Short version:

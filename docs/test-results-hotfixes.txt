@@ -1,0 +1,5 @@
+# Hotfix test run · 2026-12-13 07:27:21 UTC (Chromium+SwiftShader; Supabase, Google, Cloudflare, Umami SIMULATED; Safari/iOS NOT tested)
+unit (npm test): 24/24 incl. geo 9, authRedirect 5
+e2e_globe_geometry desktop x5 themes + mobile x5 themes (first full run, test revision 1): 210/215 passed — the 5 failures were my test's border-vertex lookup on mobile, fixed in the test (not in the app)
+after the test fix: mobile original  20/20; mobile millennium,black-blue,backstreets-back,debut: 80/80 passed; desktop original: 23/23 passed
+e2e_auth_redirect: 26/26 passed

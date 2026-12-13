@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { CONFIG, configured } from './config';
+import { AuthOriginError } from './authRedirect';
 // One client for the whole app. Its own storage key: a We Are Here session never collides with Millennium Lights,
 // and sessions are not assumed to be shared across domains.
 let client: SupabaseClient | null = null;
@@ -46,11 +47,24 @@ const MESSAGES: Record<string, string> = {
   CAPTCHA_INVALID: 'The security check expired. Please try again.',
   CAPTCHA_FAILED: 'The security check did not pass. Please try again.',
   CAPTCHA_UNAVAILABLE: 'The security check is not available right now. Please try again in a moment.',
+  DUPLICATE_LINK: 'Another community already uses one of these links. Ask its administrators, or request a correction if it is yours.',
+  LISTED_ONLY: 'This community is listed for information and has no members on We Are Here.',
+  LISTED_NOT_VERIFIABLE: 'Listed communities cannot be verified. They have to be claimed first.',
+  SELF_REVIEW: 'You cannot approve or verify a community you belong to. Another reviewer has to do it.',
+  ALREADY_PENDING: 'You already have a pending request for this.',
+  NOT_CLAIMABLE: 'This community cannot be claimed.',
+  ARTIST_EXISTS: 'That artist is already in the list.',
+  IMAGE_TOO_LARGE: 'The image is too large. Use a PNG or JPEG up to 2 MB and 4096 pixels per side.',
+  IMAGE_TOO_SMALL: 'The image is too small. Use at least 64 × 64 pixels.',
+  UNSUPPORTED_TYPE: 'Only PNG and JPEG images are accepted.',
+  INVALID_IMAGE: 'This image could not be read. Try exporting it again as PNG or JPEG.',
+  TOO_LARGE: 'The file is larger than 2 MB.',
   CAPTCHA_MISSING_KEY: 'The security check is not configured for this site yet.',
 };
 const UNREACHABLE = /failed to fetch|networkerror|load failed|network request failed|aborterror|aborted|timeout|fetch failed/i;
 export const unreachable = (e: unknown) => UNREACHABLE.test(e instanceof Error ? e.message : String((e as { message?: string })?.message || e));
 export const message = (e: unknown) => {
+  if (e instanceof AuthOriginError) return e.message;   // sign-in started from an address that is not one of ours: say so, do not pretend it was a glitch
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message || e);
   const code = Object.keys(MESSAGES).find((k) => m.includes(k));
   if (code) return MESSAGES[code];
@@ -65,19 +79,31 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
 
 export type Mode = 'open' | 'request' | 'invite' | 'directory';
 export type Role = 'owner' | 'admin' | 'moderator' | 'member';
+export type Scope = 'local' | 'regional' | 'national' | 'international';
+export type Category = 'fan_club' | 'local_community' | 'global_community' | 'concert_community' | 'tour_community' | 'fan_project' | 'collector_community' | 'fan_media' | 'other';
+export type Management = 'managed' | 'listed';
 export interface Artist { slug: string; name: string }
+export interface Media { logo: boolean; banner: boolean; v: number }
 export interface Community {
-  id: string; slug: string; name: string; description: string; rules: string; country: string; city: string | null; languages: string[];
+  id: string; slug: string; name: string; description: string; rules: string; country: string | null; city: string | null; region?: string | null; languages: string[];
   membershipMode: Mode; visibility: 'public' | 'unlisted'; status: 'pending_review' | 'published' | 'suspended' | 'archived';
-  verified: boolean; artist: Artist; memberCount: number; platforms: string[];
+  verified: boolean; artist: Artist | null; artists: Artist[]; memberCount: number | null; platforms: string[];
+  scope: Scope; category: Category; categories: Category[]; management: Management; media: Media;
 }
 /** Only https links are ever rendered as links (the database enforces it too; this is the second lock). */
 export const safeHref = (u: string | null | undefined) => { try { const x = new URL(u || ''); return x.protocol === 'https:' ? x.href : undefined; } catch { return undefined; } };
-export interface Link { id?: string; platform: string; url: string; label: string; private: boolean }
-export interface Event { id: string; title: string; startsOn: string; city: string | null; url: string | null }
+export type Purpose = 'participation' | 'information';
+export interface Link { id?: string; platform: string; url: string; label: string; private: boolean; purpose?: Purpose }
+export type EventKind = 'fan_meetup' | 'community_activity' | 'online_event';
+export interface Event { id: string; title: string; startsOn: string; city: string | null; url: string | null; kind?: EventKind; format?: 'in_person' | 'online'; membersOnly?: boolean; country?: string | null }
 export interface CommunityPage extends Community {
   links: Link[]; hiddenLinks: number; events: Event[];
-  me: { role: Role | null; request: 'pending' | 'approved' | 'rejected' | 'withdrawn' | null; platformAdmin: boolean };
+  me: { role: Role | null; request: 'pending' | 'approved' | 'rejected' | 'withdrawn' | null; platformAdmin: boolean; claim?: 'pending' | null; favorite?: boolean };
+  listing?: { reviewedAt: string | null } | null; claimable?: boolean;
 }
+export interface Page<T> { total: number; page: number; perPage: number; items: T[] }
+export const CATEGORY_LABEL: Record<Category, string> = { fan_club: 'Fan club', local_community: 'Local community', global_community: 'Global community', concert_community: 'Concert community', tour_community: 'Tour community', fan_project: 'Fan project', collector_community: 'Collectors', fan_media: 'Fan media', other: 'Other' };
+export const SCOPE_LABEL: Record<Scope, string> = { local: 'Local', regional: 'Regional', national: 'National', international: 'International' };
+export const KIND_LABEL: Record<EventKind, string> = { fan_meetup: 'Fan meetup', community_activity: 'Community activity', online_event: 'Online event' };
 export interface Profile { displayName: string; adult: boolean; since: string; platformAdmin: boolean }
 export const rank = (r: Role | null | undefined) => ({ owner: 4, admin: 3, moderator: 2, member: 1 } as Record<string, number>)[r || ''] || 0;

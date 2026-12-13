@@ -13,7 +13,9 @@ export function checks(t: Theme): [string, string, number, string][] {
   out.push([k.btnFg, k.btnBg, 4.5, 'button label'], [k.btnBg, k.bg, 3, 'button shape on page'], [k.line2, k.bg, 1.5, 'control border (decorative; labels carry meaning)']);
   // globe: every state must be told apart from its neighbours without relying on hue alone
   out.push([k.density1, k.land, 1.15, 'smallest density vs empty country'], [k.density2, k.density1, 1.15, 'density 2 vs 1'], [k.density3, k.density2, 1.15, 'density 3 vs 2'],
-    [k.density3, k.globeBg, 1.8, 'countries vs globe background']);
+    [k.density3, k.globeBg, 1.8, 'countries vs globe background'],
+    // borders between countries WITHOUT communities (the large majority) must be visible on the empty-country fill and on the coast
+    [k.border, k.land, 1.6, 'country border vs empty country'], [k.border, k.globeBg, 1.5, 'coast vs globe background']);
   // The selected country is NOT told apart by fill colour alone (the original teal/amber pair has equal luminance, which colour-blind users cannot separate):
   // it also gets a thick double outline: a casing in the border colour plus a bright line. Both must stand out from each other and from the hover line.
   out.push([k.selected, k.outline, 3, 'selected outline vs its casing'], [k.hover, k.outline, 3, 'hover outline vs casing']);

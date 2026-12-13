@@ -70,7 +70,7 @@ with sync_playwright() as p:
                 pg.hover('.globe',position={'x':300,'y':430}); pg.wait_for_timeout(200)
                 pg.screenshot(path=f'{SHOTS}/{tid}-{tag}-country.png')
                 ok(f'{tid}: legend visible on desktop, uses theme swatches', pg.locator('.legend .d3').count()==1 and pg.evaluate("getComputedStyle(document.querySelector('.legend .d3')).backgroundColor")!=pg.evaluate("getComputedStyle(document.querySelector('.legend .none')).backgroundColor"))
-                pg.goto(BASE+'/community/bsb-spain'); pg.wait_for_timeout(1800); pg.screenshot(path=f'{SHOTS}/{tid}-{tag}-community.png')
+                pg.goto(BASE+'/communities/bsb-spain'); pg.wait_for_timeout(1800); pg.screenshot(path=f'{SHOTS}/{tid}-{tag}-community.png')
             else:
                 pg.goto(BASE+'/backstreet-boys/spain'); pg.wait_for_timeout(2800); pg.screenshot(path=f'{SHOTS}/{tid}-{tag}-country.png')
                 ok(f'{tid} mobile: no horizontal overflow', pg.evaluate('document.documentElement.scrollWidth-innerWidth')==0)

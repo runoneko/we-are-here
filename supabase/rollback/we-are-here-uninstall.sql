@@ -1,10 +1,11 @@
 -- We Are Here · SAFE UNINSTALL (replaces the old 20261212_0001_rollback.sql, which dropped the shared "fandom" schema).
 --
 -- What it removes: everything We Are Here created, and only that —
---   · schema "community" (all its tables, types, helper functions) and the 29 functions public.community_* listed below
+--   · schema "community" (all its tables, types, helper functions) and every public.community_* function listed below (Pass 04–05 included) listed below
 --   · the trigger community_before_user_delete on auth.users (and nothing else on auth)
 -- What it NEVER removes by default: schema "fandom" and fandom.artists. That catalogue is shared with other apps (I Was There).
 --   To drop it too, set wah.drop_fandom = 'yes' AND nothing outside this app may depend on it (checked below).
+-- Not touched either: the Storage bucket "community-media" and its files (delete them from the Storage UI), the pg_trgm extension (shared).
 -- It does not touch auth.users, concert.*, Millennium Lights, or any function that is not in the list.
 --
 -- Two guards, both must pass:
@@ -15,12 +16,23 @@
 do $$
 declare
   ours constant text[] := array[
-    'community_admin(uuid)', 'community_archive(uuid)', 'community_artists()', 'community_captcha_issue(uuid,text,bytea)', 'community_config()',
-    'community_country_counts(text)', 'community_create(jsonb,text)', 'community_decide(uuid,boolean)', 'community_delete_me()',
-    'community_directory(text,text,text,text,integer,integer)', 'community_event_add(uuid,text,date,text,text)', 'community_event_remove(uuid)', 'community_get(text)',
-    'community_invite_create(uuid,integer,integer)', 'community_invite_revoke(uuid)', 'community_join(text,text,text,text)', 'community_leave(uuid)', 'community_mine()',
-    'community_profile()', 'community_profile_save(text,boolean)', 'community_remove_member(uuid,uuid)', 'community_report(uuid,text,text,text)', 'community_review(uuid,text,boolean,boolean)',
-    'community_review_queue()', 'community_set_links(uuid,jsonb)', 'community_set_role(uuid,uuid,text)', 'community_transfer(uuid,uuid)', 'community_update(uuid,jsonb)', 'community_withdraw(uuid)'];
+    'community_admin(uuid)', 'community_archive(uuid)', 'community_artist_decide(uuid,boolean,text,text)', 'community_artist_page(text)',
+    'community_artist_request(text,text,text)', 'community_artists()', 'community_artists_search(text,integer)',
+    'community_captcha_issue(uuid,text,bytea)', 'community_cards(jsonb)', 'community_change_request(uuid,text,text,text,text)',
+    'community_cities(text,integer)', 'community_claim_decide(uuid,boolean,text)', 'community_claim_start(uuid,text,text,text)',
+    'community_claim_withdraw(uuid)', 'community_claims_mine()', 'community_config()', 'community_country_counts(text)',
+    'community_country_page(text)', 'community_create(jsonb,text)', 'community_decide(uuid,boolean)', 'community_delete_me()',
+    'community_directory(text,text,text,text,integer,integer)', 'community_event_add(uuid,text,date,text,text)', 'community_event_create(uuid,jsonb)',
+    'community_event_remove(uuid)', 'community_facets()', 'community_favorite_set(uuid,boolean)', 'community_favorites()',
+    'community_favorites_import(jsonb)', 'community_get(text)', 'community_invite_create(uuid,integer,integer)', 'community_invite_revoke(uuid)',
+    'community_join(text,text,text,text)', 'community_leave(uuid)', 'community_listing_save(jsonb)', 'community_media_authorize(uuid,uuid,text)',
+    'community_media_clear(uuid,text)', 'community_media_commit(uuid,uuid,text,text)', 'community_media_remove(uuid,uuid,text)',
+    'community_media_resolve(text,text)', 'community_media_trash(integer)', 'community_media_trash_done(jsonb)',
+    'community_media_unreferenced(jsonb)', 'community_meetups(jsonb)', 'community_mine()', 'community_profile()',
+    'community_profile_save(text,boolean)', 'community_remove_member(uuid,uuid)', 'community_report(uuid,text,text,text)',
+    'community_request_decide(uuid,boolean,boolean)', 'community_review(uuid,text,boolean,boolean)', 'community_review_queue()',
+    'community_search(jsonb)', 'community_set_links(uuid,jsonb)', 'community_set_role(uuid,uuid,text)', 'community_space()',
+    'community_transfer(uuid,uuid)', 'community_update(uuid,jsonb)', 'community_withdraw(uuid)'];
   legacy constant text[] := array['community_create(jsonb)', 'community_join(text,text,text)', 'community_report(uuid,text,text)'];   -- signatures from before pass 02
   f text; pass int; n bigint; rows_total bigint := 0; foreign_deps bigint := 0; foreign_names text; other_fandom text; want_fandom boolean := coalesce(current_setting('wah.drop_fandom', true), '') = 'yes';
   has_community boolean := to_regnamespace('community') is not null; has_fandom boolean := to_regnamespace('fandom') is not null;
@@ -63,7 +75,7 @@ begin
       for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'community'::regnamespace loop
         begin execute 'drop function ' || f; exception when dependent_objects_still_exist then null; end;
       end loop;
-      for f in select unnest(array['audit_log', 'captcha_tickets', 'settings', 'reports', 'events', 'links', 'invites', 'join_requests', 'members', 'groups', 'profiles', 'platform_admins']) loop
+      for f in select unnest(array['audit_log', 'captcha_tickets', 'settings', 'reports', 'events', 'links', 'invites', 'join_requests', 'members', 'groups', 'profiles', 'platform_admins', 'group_artists', 'listings', 'claims', 'change_requests', 'artist_requests', 'favorites', 'media_trash']) loop
         begin execute format('drop table if exists community.%I', f); exception when dependent_objects_still_exist then null; end;
       end loop;
     end loop;

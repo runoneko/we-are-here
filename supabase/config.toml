@@ -2,3 +2,8 @@
 # also asks Supabase Auth who the user is and refuses guest sessions).
 [functions.turnstile]
 verify_jwt = true
+
+# Images must be readable by anonymous visitors (GET); uploads/deletes are authenticated inside the handler (it asks Supabase Auth
+# who the caller is, refuses guests and checks the community role through a staff-only RPC), and ?gc=1 needs the service-role bearer.
+[functions.community-media]
+verify_jwt = false

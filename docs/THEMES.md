@@ -1,7 +1,7 @@
 # Theme Engine
 
 ## How it works
-- `src/theme/registry.ts` lists **collections** and **themes**. A theme only provides values for the semantic tokens (`bg`, `surface`, `surface2`, `ink`, `ink2`, `accent`, `accentHover`, `highlight`, `btnBg`, `btnFg`, `line`, `line2`, `focus`, `inputBg`, `globeBg`, `land`, `outline`, `density1..3`, `selected`, `hover`, `ok`, `warn`, `danger`).
+- `src/theme/registry.ts` lists **collections** and **themes**. A theme only provides values for the semantic tokens (`bg`, `surface`, `surface2`, `ink`, `ink2`, `accent`, `accentHover`, `highlight`, `btnBg`, `btnFg`, `line`, `line2`, `focus`, `inputBg`, `globeBg`, `land`, `outline`, `border`, `density1..3`, `selected`, `hover`, `ok`, `warn`, `danger`).
 - `npm run themes` (also part of `npm run build`) generates `src/theme/themes.css`: one static block per theme, `:root[data-theme="id"]`. No inline styles, no runtime style injection: the CSP stays strict (no `unsafe-inline`).
 - Components and `styles.css` use only `var(--token)`. A unit test fails if a hex or `rgb()` colour is hard-coded in the stylesheet.
 - Before first paint `public/theme-init.js` (a same-origin classic script, allowed by the CSP) reads `localStorage.wah_theme`, accepts only `^[a-z-]{1,32}$`, and sets `data-theme`. The app then validates it against the registry. Missing, blocked or tampered storage falls back to the default.

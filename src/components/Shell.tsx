@@ -1,30 +1,38 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccountIcon, BackIcon, CloseIcon, GlobeIcon, InfoIcon, PeopleIcon, PlusIcon, SearchIcon } from './Icons';
+import { BackIcon, CloseIcon, CommunitiesIcon, ExploreIcon, InfoIcon, MeetupsIcon, MySpaceIcon, SearchIcon } from './Icons';
+import { Mark, Wordmark } from './Brand';
 import { searchCountries, flag } from '../countries';
 import { go, type Route } from '../route';
 import { useSession } from '../auth';
 import { ThemePicker } from './ThemePicker';
 
-/** Top toolbar: small icons, left = places, right = global actions (same layout rules as Millennium Lights). */
+const AREAS = [
+  { key: 'explore', label: 'Explore', href: '/', Icon: ExploreIcon, on: (r: Route) => r.name === 'globe' },
+  { key: 'communities', label: 'Communities', href: '/communities', Icon: CommunitiesIcon, on: (r: Route) => r.name === 'community' || r.name === 'new' || (r.name as string) === 'communities' || (r.name as string) === 'artist' || (r.name as string) === 'country' },
+  { key: 'meetups', label: 'Meetups', href: '/meetups', Icon: MeetupsIcon, on: (r: Route) => (r.name as string) === 'meetups' },
+  { key: 'space', label: 'My Space', href: '/my-space', Icon: MySpaceIcon, on: (r: Route) => ['mine', 'profile', 'admin', 'review'].includes(r.name) || r.name === 'space' },
+];
+/** Navigation: four areas. Desktop = text tabs in the top bar; phones = a bottom tab bar (one-handed, above the iOS home indicator). */
 export function Header({ route, onSearch, onAbout }: { route: Route; onSearch: () => void; onAbout: () => void }) {
-  const { userId, profile } = useSession();
+  const { profile } = useSession();
   const cur = (on: boolean) => (on ? { 'aria-current': 'page' as const } : {});
-  return <header className="bar">
-    <nav className="bar-left" aria-label="Main">
-      <a className="ib" href="/" aria-label="Globe" title="Globe" {...cur(route.name === 'globe')}><GlobeIcon /></a>
-      <a className="ib" href="/my-communities" aria-label="My communities" title="My communities" {...cur(route.name === 'mine')}><PeopleIcon /></a>
-      <a className="ib" href="/new" aria-label="Register a community" title="Register a community" {...cur(route.name === 'new')}><PlusIcon /></a>
+  return <>
+    <header className="bar">
+      <a className="brand" href="/" aria-label="wearehe.re, We Are Here home"><Mark /><Wordmark /></a>
+      <nav className="tabs" aria-label="Main">
+        {AREAS.map((a) => <a key={a.key} href={a.href} {...cur(a.on(route))}>{a.label}</a>)}
+      </nav>
+      <div className="tools" role="toolbar" aria-label="Tools">
+        <ThemePicker />
+        <button className="ib" onClick={onSearch} aria-label="Search countries" title="Search countries"><SearchIcon /></button>
+        <button className="ib" onClick={onAbout} aria-label="About We Are Here" title="About"><InfoIcon /></button>
+      </div>
+    </header>
+    <nav className="tabbar" aria-label="Main">
+      {AREAS.map((a) => <a key={a.key} href={a.href} {...cur(a.on(route))}>
+        {a.key === 'space' && profile ? <span className="avatar-mini">{Array.from(profile.displayName)[0]?.toUpperCase()}</span> : <a.Icon />}<span>{a.label}</span></a>)}
     </nav>
-    <a className="brand" href="/"><span>WE ARE HERE</span><small>Find your people.</small></a>
-    <nav className="bar-right" aria-label="Tools">
-      <ThemePicker />
-      <button className="ib" onClick={onSearch} aria-label="Search countries" title="Search countries"><SearchIcon /></button>
-      <button className="ib" onClick={onAbout} aria-label="About We Are Here" title="About"><InfoIcon /></button>
-      <a className="ib account" href="/profile" aria-label={userId ? 'Your profile and settings' : 'Sign in'} title={userId ? 'Profile' : 'Sign in'} {...cur(route.name === 'profile')}>
-        {profile ? <span className="avatar-mini">{Array.from(profile.displayName)[0]?.toUpperCase()}</span> : <AccountIcon />}
-      </a>
-    </nav>
-  </header>;
+  </>;
 }
 
 /** Right-hand panel on desktop, bottom sheet on phones. Escape closes it. */

@@ -1,0 +1,4 @@
+index-CGoFeCfe.js 605248 gz=176835
+index-aQjvjpGo.css 98377 gz=16502
+maplibre-gl-DFhmEUoy.js 1054760 gz=283029
+total dist bytes: 1974703

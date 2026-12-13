@@ -1,3 +1,4 @@
+import re
 import json, base64, time, sys
 from playwright.sync_api import sync_playwright
 U={'laura':'11111111-1111-4111-8111-111111111111','fan':'22222222-2222-4222-8222-222222222222','staff':'33333333-3333-4333-8333-333333333333','diego':'44444444-4444-4444-8444-444444444444'}
@@ -38,28 +39,28 @@ with sync_playwright() as p:
     ok('platform filter Telegram → Barcelona only', pg.locator('.panel .card').all_inner_texts()[0].startswith('B') and pg.locator('.panel .card').count()==1)
     pg.screenshot(path='/tmp/wahshots/country-desktop.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500); ok('Escape closes panel → /backstreet-boys', pg.url.endswith('/backstreet-boys'), pg.url)
-    pg.go_back(); pg.wait_for_timeout(800); ok('browser Back reopens the country', '/backstreet-boys/spain' in pg.url and pg.locator('.panel').count()==1)
-    pg.goto(BASE+'/community/bsb-spain'); pg.wait_for_timeout(1500)
+    pg.go_back(); pg.wait_for_timeout(800); ok('browser Back reopens the country', '/backstreet-boys/spain' in pg.url and pg.locator('.panel, .page').count()==1)
+    pg.goto(BASE+'/communities/bsb-spain'); pg.wait_for_timeout(1500)
     html=pg.content()
     ok('anon: private WhatsApp link not in page', 'DEMO1234' not in html and 'chat.whatsapp' not in html)
-    ok('anon: public Instagram link shown + hidden count', pg.locator('.links a').count()==1 and '1 private link is shown to members only' in pg.locator('.panel').inner_text())
+    ok('anon: public Instagram link shown + hidden count', pg.locator('.links a').count()==1 and '1 private link is shown to members only' in pg.locator('.panel, .page').inner_text())
     ok('anon: request needs sign-in', pg.locator('.signin').count()==1)
     ok('verified badge', pg.locator('.badge').count()==1)
-    for path,expect in (('/admin','Page not found'),('/no-such-artist','Page not found'),('/community/does-not-exist','Community not found'),('/community/bsb-estonia','Community not found')):
-        pg.goto(BASE+path); pg.wait_for_timeout(1200); ok('route '+path, expect in pg.locator('.panel').inner_text())
+    for path,expect in (('/admin','Page not found'),('/no-such-artist','Page not found'),('/communities/does-not-exist','Community not found'),('/communities/bsb-estonia','Community not found')):
+        pg.goto(BASE+path); pg.wait_for_timeout(1200); ok('route '+path, expect in pg.locator('.panel, .page').inner_text())
     ctx.close()
     # 2 fan: create profile (18+), request to join
-    ctx,pg=new('fan'); pg.goto(BASE+'/community/bsb-spain'); pg.wait_for_timeout(2000)
+    ctx,pg=new('fan'); pg.goto(BASE+'/communities/bsb-spain'); pg.wait_for_timeout(2000)
     ok('fan without profile sees profile form with 18+', pg.locator('input[autocomplete=nickname]').count()==1 and pg.get_by_label('I confirm that I am 18 or older.').count()==1)
     pg.get_by_role('button',name='Create my profile').click(); pg.wait_for_timeout(500)
     ok('profile refused without 18+ confirmation', pg.locator('input[autocomplete=nickname]').count()==1)
     pg.locator('input[autocomplete=nickname]').fill('Marta'); pg.get_by_label('I confirm that I am 18 or older.').check(); pg.get_by_role('button',name='Create my profile').click(); pg.wait_for_timeout(1500)
     pg.get_by_label('Message to the administrators (optional)').fill('Hola! From Sevilla, went to DNA 2019.'); pg.get_by_role('button',name='Request to join').click(); pg.wait_for_timeout(1500)
-    ok('request sent', 'Request sent' in pg.locator('.panel').inner_text() and 'waiting for an administrator' in pg.locator('.panel').inner_text())
+    ok('request sent', 'Request sent' in pg.locator('.panel, .page').inner_text() and 'waiting for an administrator' in pg.locator('.panel, .page').inner_text())
     ctx.close()
     # 3 owner approves
-    ctx,pg=new('laura'); pg.goto(BASE+'/my-communities'); pg.wait_for_timeout(1800)
-    ok('owner sees pending count', '1 waiting' in pg.locator('.panel').inner_text())
+    ctx,pg=new('laura'); pg.goto(BASE+'/my-space?tab=communities'); pg.wait_for_timeout(1800)
+    ok('owner sees pending count', '1 waiting' in pg.locator('.panel, .page').inner_text())
     pg.locator('a:has-text("1 waiting")').click(); pg.wait_for_timeout(1500)
     ok('admin panel shows request with message', 'Marta' in pg.locator('.admin').inner_text() and 'Sevilla' in pg.locator('.admin').inner_text())
     pg.screenshot(path='/tmp/wahshots/admin-desktop.png')
@@ -70,7 +71,7 @@ with sync_playwright() as p:
     ok('unsafe WhatsApp host flagged in the form', 'WhatsApp links must start with https://chat.whatsapp.com/' in pg.locator('.admin').inner_text() and pg.get_by_role('button',name='Save links').is_disabled())
     ctx.close()
     # 4 fan now member sees private link, then leaves
-    ctx,pg=new('fan'); pg.goto(BASE+'/community/bsb-spain'); pg.wait_for_timeout(1800)
+    ctx,pg=new('fan'); pg.goto(BASE+'/communities/bsb-spain'); pg.wait_for_timeout(1800)
     ok('member sees private WhatsApp link', pg.locator('a[href="https://chat.whatsapp.com/DEMO1234"]').count()==1)
     ok('external links open safely', pg.locator('a[href="https://chat.whatsapp.com/DEMO1234"]').get_attribute('rel')=='noopener noreferrer nofollow ugc')
     pg.screenshot(path='/tmp/wahshots/community-member-desktop.png')
@@ -78,28 +79,28 @@ with sync_playwright() as p:
     ok('left community; private link gone', pg.locator('a[href="https://chat.whatsapp.com/DEMO1234"]').count()==0)
     # 5 fan registers a community
     pg.goto(BASE+'/new?country=PT'); pg.wait_for_timeout(1500)
-    pg.get_by_label('Community name').fill('Backstreet Boys Portugal'); pg.get_by_label('City (optional)').fill('Lisboa')
-    pg.get_by_role('button',name='Add a platform').click(); pg.locator('.link-row select').select_option('telegram'); pg.locator('.link-row input[type=url]').fill('https://t.me/+PTDEMO')
+    pg.get_by_label('Community name').fill('Backstreet Boys Portugal'); pg.get_by_label(re.compile(r'^City')).fill('Lisboa')
+    pg.get_by_role('button',name='Add a platform').click(); pg.locator('.link-row select').first.select_option('telegram'); pg.locator('.link-row input[type=url]').fill('https://t.me/+PTDEMO')
     pg.get_by_role('button',name='Register community').click(); pg.wait_for_timeout(1800)
-    ok('registered, waiting for review', 'waiting for a quick review' in pg.locator('.panel').inner_text())
+    ok('registered, waiting for review', 'waiting for a quick review' in pg.locator('.panel, .page').inner_text())
     ctx.close()
-    ctx,pg=new(); pg.goto(BASE+'/community/backstreet-boys-portugal'); pg.wait_for_timeout(1500); ok('anon cannot see it before review', 'Community not found' in pg.locator('.panel').inner_text()); ctx.close()
+    ctx,pg=new(); pg.goto(BASE+'/communities/backstreet-boys-portugal'); pg.wait_for_timeout(1500); ok('anon cannot see it before review', 'Community not found' in pg.locator('.panel, .page').inner_text()); ctx.close()
     # 6 staff publishes
     ctx,pg=new('staff'); pg.goto(BASE+'/admin/review'); pg.wait_for_timeout(1800)
     ok('review queue lists 2 pending', pg.locator('.req').count()==2, pg.locator('.req').count())
     pg.locator('.req:has-text("Portugal") >> button:has-text("Publish")').first.click(); pg.wait_for_timeout(1500)
     pg.goto(BASE+'/'); pg.wait_for_timeout(2500); ok('Portugal now counted', '8 communities in 6 countries' in pg.locator('.hint').inner_text(), pg.locator('.hint').inner_text().replace('\n',' | '))
     ctx.close()
-    ctx,pg=new('laura'); pg.goto(BASE+'/admin/review'); pg.wait_for_timeout(1500); ok('non-staff refused review queue', 'permission' in pg.locator('.panel').inner_text().lower()); ctx.close()
+    ctx,pg=new('laura'); pg.goto(BASE+'/admin/review'); pg.wait_for_timeout(1500); ok('non-staff refused review queue', 'permission' in pg.locator('.panel, .page').inner_text().lower()); ctx.close()
     # 7 invite flow
-    ctx,pg=new('diego'); pg.goto(BASE+'/community/bsb-mexico'); pg.wait_for_timeout(1500); pg.locator('a:has-text("Manage community")').click(); pg.wait_for_timeout(1500)
+    ctx,pg=new('diego'); pg.goto(BASE+'/communities/bsb-mexico'); pg.wait_for_timeout(1500); pg.locator('a:has-text("Manage community")').click(); pg.wait_for_timeout(1500)
     pg.locator('summary:has-text("Invitations")').click(); pg.get_by_role('button',name='Create invitation link').click(); pg.wait_for_timeout(1500)
-    link=pg.locator('input[aria-label="Invitation link"]').input_value(); ok('invite link created', '/community/bsb-mexico#invite=' in link); ctx.close()
-    ctx,pg=new('fan'); pg.goto(BASE+'/community/bsb-mexico'); pg.wait_for_timeout(1500); ok('invite-only without token', 'Invite only' in pg.locator('.panel').inner_text())
+    link=pg.locator('input[aria-label="Invitation link"]').input_value(); ok('invite link created', '/communities/bsb-mexico#invite=' in link); ctx.close()
+    ctx,pg=new('fan'); pg.goto(BASE+'/communities/bsb-mexico'); pg.wait_for_timeout(1500); ok('invite-only without token', 'Invite only' in pg.locator('.panel, .page').inner_text())
     pg.goto(link.replace('http://127.0.0.1:4300',BASE)); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Accept invitation').click(); pg.wait_for_timeout(1500)
-    ok('joined by invitation', 'You are a member' in pg.locator('.panel').inner_text()); ctx.close()
+    ok('joined by invitation', 'You are a member' in pg.locator('.panel, .page').inner_text()); ctx.close()
     # 8 mobile
-    for name,path in (('home','/'),('country','/backstreet-boys/spain'),('community','/community/bsb-spain'),('new','/new')):
+    for name,path in (('home','/'),('country','/backstreet-boys/spain'),('community','/communities/bsb-spain'),('new','/new')):
         ctx,pg=new('laura' if name in ('new',) else None,390,844); pg.goto(BASE+path); pg.wait_for_timeout(2500)
         ov=pg.evaluate('document.documentElement.scrollWidth-innerWidth')
         icons=pg.evaluate("[...document.querySelectorAll('.bar .ib')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")

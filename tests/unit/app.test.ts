@@ -8,10 +8,14 @@ test('routes: artists are dynamic, system routes are reserved', () => {
   assert.deepEqual(parse('/'), { name: 'globe', artist: null, country: null });
   assert.deepEqual(parse('/backstreet-boys'), { name: 'globe', artist: 'backstreet-boys', country: null });
   assert.deepEqual(parse('/nsync/spain'), { name: 'globe', artist: 'nsync', country: 'spain' });
-  assert.deepEqual(parse('/community/bsb-spain'), { name: 'community', slug: 'bsb-spain' });
+  assert.deepEqual(parse('/community/bsb-spain'), { name: 'community', slug: 'bsb-spain', legacy: true }, 'old URL is flagged so the app redirects it');
+  assert.deepEqual(parse('/communities/bsb-spain'), { name: 'community', slug: 'bsb-spain' });
+  assert.equal(parse('/communities').name, 'communities'); assert.equal(parse('/meetups').name, 'meetups'); assert.equal(parse('/my-space').name, 'space');
+  assert.deepEqual(parse('/artists/backstreet-boys'), { name: 'artist', slug: 'backstreet-boys' });
+  for (const p of ['/communities/../x', '/communities/a/b', '/artists', '/countries/a/b']) assert.notEqual(['community', 'artist', 'country'].includes(parse(p).name) && parse(p).name !== 'missing' ? 'bad' : 'ok', 'bad', p);
   assert.equal(parse('/admin/community/2c3aa874-e584-4d17-98cc-dbedfd2e1788').name, 'admin');
   for (const p of ['/admin', '/profile/x', '/community', '/community/../x', '/BSB', '/a/b/c', '/new/x']) assert.notEqual(parse(p).name, 'globe', p);
-  for (const r of ['community', 'my-communities', 'profile', 'settings', 'admin', 'new']) assert.ok(RESERVED.has(r));
+  for (const r of ['community', 'communities', 'meetups', 'my-space', 'artists', 'countries', 'my-communities', 'profile', 'settings', 'admin', 'new']) assert.ok(RESERVED.has(r));
   assert.equal(parse('/settings').name, 'profile');
 });
 test('countries: slugs round-trip, flags, search', () => {

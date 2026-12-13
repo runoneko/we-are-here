@@ -29,7 +29,7 @@ export function clearInvite() { memoryInvite = null; try { store()?.removeItem(I
 export function scrubUrl() {
   try {
     const url = new URL(location.href), hash = new URLSearchParams(url.hash.replace(/^#/, '')); let changed = false;
-    const community = location.pathname.match(/^\/community\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+    const community = location.pathname.match(/^\/communit(?:y|ies)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
     const invite = hash.get('invite') ?? url.searchParams.get('invite');
     if (invite !== null) {
       if (community) saveInvite(community[1], invite);

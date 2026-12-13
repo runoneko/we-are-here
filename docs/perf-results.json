@@ -1,0 +1,433 @@
+[
+  {
+    "communities": 1000,
+    "loadSeconds": 0.6,
+    "groupsTable": "4184 kB",
+    "queries": [
+      {
+        "label": "browse (default sort, page 1)",
+        "p50": 11.39,
+        "max": 12.63
+      },
+      {
+        "label": "browse page 100 (deep)",
+        "p50": 2.2,
+        "max": 2.45
+      },
+      {
+        "label": "text: name prefix",
+        "p50": 21.5,
+        "max": 22.72
+      },
+      {
+        "label": "text: description word",
+        "p50": 13.49,
+        "max": 15.16
+      },
+      {
+        "label": "text: artist name",
+        "p50": 12.88,
+        "max": 13.23
+      },
+      {
+        "label": "text: typo (trigram)",
+        "p50": 18.53,
+        "max": 19.96
+      },
+      {
+        "label": "filter: country",
+        "p50": 10.66,
+        "max": 11.55
+      },
+      {
+        "label": "filter: country + city + language",
+        "p50": 3.25,
+        "max": 3.41
+      },
+      {
+        "label": "filter: artist",
+        "p50": 4.43,
+        "max": 4.72
+      },
+      {
+        "label": "filter: category + platform",
+        "p50": 0.74,
+        "max": 0.9
+      },
+      {
+        "label": "sort: name",
+        "p50": 13.62,
+        "max": 14.69
+      },
+      {
+        "label": "sort: relevance + text + country",
+        "p50": 2.5,
+        "max": 3.38
+      },
+      {
+        "label": "facets",
+        "p50": 3.31,
+        "max": 3.54
+      },
+      {
+        "label": "country counts",
+        "p50": 1.46,
+        "max": 1.74
+      },
+      {
+        "label": "country page",
+        "p50": 2,
+        "max": 2.79
+      },
+      {
+        "label": "artist page",
+        "p50": 1.67,
+        "max": 2.22
+      }
+    ],
+    "plans": [
+      {
+        "label": "browse",
+        "exec_ms": 0.04,
+        "nodes": [
+          "Limit",
+          "Index Only Scan"
+        ],
+        "index_scan": true,
+        "index": [
+          "groups_pub_recent"
+        ]
+      },
+      {
+        "label": "country",
+        "exec_ms": 0.08,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ],
+        "index_scan": true,
+        "index": [
+          "groups_pub_country"
+        ]
+      },
+      {
+        "label": "name search",
+        "exec_ms": 0.11,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      },
+      {
+        "label": "typo",
+        "exec_ms": 0.12,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      },
+      {
+        "label": "language",
+        "exec_ms": 0.14,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      }
+    ]
+  },
+  {
+    "communities": 10000,
+    "loadSeconds": 5.9,
+    "groupsTable": "31 MB",
+    "queries": [
+      {
+        "label": "browse (default sort, page 1)",
+        "p50": 14.45,
+        "max": 15.43
+      },
+      {
+        "label": "browse page 100 (deep)",
+        "p50": 19.17,
+        "max": 20.62
+      },
+      {
+        "label": "text: name prefix",
+        "p50": 108.76,
+        "max": 112.51
+      },
+      {
+        "label": "text: description word",
+        "p50": 72.52,
+        "max": 76.69
+      },
+      {
+        "label": "text: artist name",
+        "p50": 20.44,
+        "max": 21.76
+      },
+      {
+        "label": "text: typo (trigram)",
+        "p50": 77.39,
+        "max": 80.15
+      },
+      {
+        "label": "filter: country",
+        "p50": 12.75,
+        "max": 14.09
+      },
+      {
+        "label": "filter: country + city + language",
+        "p50": 13.31,
+        "max": 14.07
+      },
+      {
+        "label": "filter: artist",
+        "p50": 12.64,
+        "max": 13.08
+      },
+      {
+        "label": "filter: category + platform",
+        "p50": 0.77,
+        "max": 1.01
+      },
+      {
+        "label": "sort: name",
+        "p50": 13.4,
+        "max": 14.75
+      },
+      {
+        "label": "sort: relevance + text + country",
+        "p50": 4.73,
+        "max": 5.25
+      },
+      {
+        "label": "facets",
+        "p50": 24.75,
+        "max": 27.26
+      },
+      {
+        "label": "country counts",
+        "p50": 16.26,
+        "max": 16.99
+      },
+      {
+        "label": "country page",
+        "p50": 4.53,
+        "max": 5.31
+      },
+      {
+        "label": "artist page",
+        "p50": 1.93,
+        "max": 2.35
+      }
+    ],
+    "plans": [
+      {
+        "label": "browse",
+        "exec_ms": 0.07,
+        "nodes": [
+          "Limit",
+          "Index Only Scan"
+        ],
+        "index_scan": true,
+        "index": [
+          "groups_pub_recent"
+        ]
+      },
+      {
+        "label": "country",
+        "exec_ms": 0.65,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "index_scan": true,
+        "index": [
+          "groups_pub_recent"
+        ]
+      },
+      {
+        "label": "name search",
+        "exec_ms": 0.37,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      },
+      {
+        "label": "typo",
+        "exec_ms": 0.41,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      },
+      {
+        "label": "language",
+        "exec_ms": 0.49,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      }
+    ]
+  },
+  {
+    "communities": 50000,
+    "loadSeconds": 30.3,
+    "groupsTable": "117 MB",
+    "queries": [
+      {
+        "label": "browse (default sort, page 1)",
+        "p50": 22.1,
+        "max": 27.39
+      },
+      {
+        "label": "browse page 100 (deep)",
+        "p50": 22.65,
+        "max": 24.06
+      },
+      {
+        "label": "text: name prefix",
+        "p50": 510.57,
+        "max": 531.97
+      },
+      {
+        "label": "text: description word",
+        "p50": 41.5,
+        "max": 42.25
+      },
+      {
+        "label": "text: artist name",
+        "p50": 34.9,
+        "max": 39.17
+      },
+      {
+        "label": "text: typo (trigram)",
+        "p50": 346.87,
+        "max": 358.17
+      },
+      {
+        "label": "filter: country",
+        "p50": 13.59,
+        "max": 14.3
+      },
+      {
+        "label": "filter: country + city + language",
+        "p50": 17.73,
+        "max": 22.14
+      },
+      {
+        "label": "filter: artist",
+        "p50": 13.62,
+        "max": 16.11
+      },
+      {
+        "label": "filter: category + platform",
+        "p50": 0.78,
+        "max": 0.92
+      },
+      {
+        "label": "sort: name",
+        "p50": 20.98,
+        "max": 26.23
+      },
+      {
+        "label": "sort: relevance + text + country",
+        "p50": 14.46,
+        "max": 15.21
+      },
+      {
+        "label": "facets",
+        "p50": 127.92,
+        "max": 142.43
+      },
+      {
+        "label": "country counts",
+        "p50": 182.44,
+        "max": 195.03
+      },
+      {
+        "label": "country page",
+        "p50": 14.95,
+        "max": 16.43
+      },
+      {
+        "label": "artist page",
+        "p50": 3.84,
+        "max": 4.53
+      }
+    ],
+    "plans": [
+      {
+        "label": "browse",
+        "exec_ms": 0.09,
+        "nodes": [
+          "Limit",
+          "Index Only Scan"
+        ],
+        "index_scan": true,
+        "index": [
+          "groups_pub_recent"
+        ]
+      },
+      {
+        "label": "country",
+        "exec_ms": 0.7,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "index_scan": true,
+        "index": [
+          "groups_pub_recent"
+        ]
+      },
+      {
+        "label": "name search",
+        "exec_ms": 2.16,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      },
+      {
+        "label": "typo",
+        "exec_ms": 0.17,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      },
+      {
+        "label": "language",
+        "exec_ms": 0.62,
+        "nodes": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "index_scan": false,
+        "index": []
+      }
+    ]
+  }
+]

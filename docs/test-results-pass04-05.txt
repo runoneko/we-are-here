@@ -1,0 +1,680 @@
+# Pass 04–05 test run · 2026-12-13 08:56:29 UTC · v22.23.5 · psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+
+## typecheck
+OK
+
+## npm run contrast
+original: 36 pairs checked
+millennium: 36 pairs checked
+black-blue: 36 pairs checked
+backstreets-back: 36 pairs checked
+debut: 36 pairs checked
+
+## npm test (unit)
+ok 1 - routes: artists are dynamic, system routes are reserved
+ok 2 - countries: slugs round-trip, flags, search
+ok 3 - links: same rules as the database allow-list
+ok 4 - production: the sign-in returns to the domain it started from, on the same path — both authorised domains
+ok 5 - production: localhost and every other host are refused, never silently accepted
+ok 6 - development only: loopback is accepted, but still not arbitrary hosts
+ok 7 - extra origins from VITE_AUTH_ORIGINS must be https and exact; garbage is ignored
+ok 8 - the return path keeps the route only: no query, no fragment, no protocol-relative or traversal tricks
+ok 9 - pure helpers: magic bytes, header dimensions, area-average resize that never upscales
+ok 10 - a valid PNG is re-encoded, resized to the limit, stored under a random private path and committed
+ok 11 - EXIF / GPS / appended data do not survive: the stored JPEG is a fresh encode
+ok 12 - banner has its own size limit; small images are refused; huge ones are refused from the header, before decoding
+ok 13 - refused: SVG, WebP, GIF, disguised files, empty, oversize, corrupt
+ok 14 - who may write: signed-in accounts only (no guests, no anonymous), origin allow-list, valid ids and kinds
+ok 15 - if the database refuses the commit the uploaded file is removed again (no orphans)
+ok 16 - public read: only what the database resolves; always nosniff, sandbox CSP and a short cache; hidden communities answer exactly like missing ones
+ok 17 - delete and cleanup: delete is for admins (database decides); cleanup needs the service role key
+ok 18 - not configured → fails closed
+ok 19 - the source data really contains rings that cross the antimeridian (Russia, Fiji): the case this module exists for
+ok 20 - fills: no ring of any country crosses ±180° any more, and every ring is closed
+ok 21 - fills: nothing is lost or invented — the unwrapped area of every country equals the area of its pieces
+ok 22 - fills: countries that never touch ±180° are returned geometrically unchanged
+ok 23 - fills: Russia and Fiji now have pieces on BOTH sides of the antimeridian, each inside [-180, 180]
+ok 24 - lines: no segment jumps across the globe, and no artificial segment lies along ±180°
+ok 25 - lines: real borders are kept — a country without antimeridian rings keeps every one of its points
+ok 26 - every country keeps its id and ISO property in both collections (hover, selection and counts are keyed by it)
+ok 27 - synthetic: a rectangle straddling the antimeridian becomes two closed rectangles with the same area; a ring west/east of it is untouched
+ok 28 - registry: five themes, unique ids, every token a valid hex colour, collections exist
+ok 29 - Backstreet Boys palettes are exactly the five colours of the brief, in order
+ok 30 - WCAG 2.2: every text, status, focus, button and globe pair meets its threshold in every theme
+ok 31 - status colours stay recognisable: success is green-dominant, error red-dominant, warning red+green over blue, in every theme
+ok 32 - src/theme/themes.css is in sync with the registry (run `npm run themes`)
+ok 33 - no component or stylesheet hard-codes a UI colour: everything goes through tokens
+ok 34 - theme-init.js only accepts a safe id and the CSP stays strict (no inline script or style allowed)
+# tests 34
+# pass 34
+# fail 0
+
+## npm run test:db  (REAL Postgres 16: both migrations, real roles anon/authenticated/service_role; Cloudflare+Auth SIMULATED in turnstile.test.ts)
+ok 1 - F-03 a person cannot exceed 20 pending join requests by sending them in parallel
+ok 2 - F-03 a person cannot exceed 3 communities waiting for review by creating them in parallel
+ok 3 - F-03 parallel creation of the same web address: one winner, the rest get SLUG_TAKEN (never a raw database error)
+ok 4 - F-03 an invitation with 3 uses admits exactly 3 of 30 people racing for it
+ok 5 - F-03 reports: at most 10 per day per person even when sent in parallel
+ok 6 - F-03 a community cannot hold more than 30 upcoming events when they are added in parallel
+ok 7 - F-03 transfer racing with account deletion never leaves a live community without an owner
+ok 8 - F-05 one Turnstile ticket cannot be spent twice, even by 20 simultaneous requests
+ok 9 - migration files: ordered, 0001 untouched, rollback and uninstall are the only ways down
+ok 10 - the retired 0001 rollback refuses to run and drops nothing
+ok 11 - upgrade 0001 → 0002 keeps every row, keeps invitations working, keeps verified badges; rollback keeps them again and restores 0001 exactly
+ok 12 - fresh install and upgrade end in the same structure
+ok 13 - uninstall: refuses while data exists, then removes only our objects and keeps the shared catalogue and other apps
+ok 14 - uninstall is all-or-nothing: a refused run leaves the app fully working
+ok 15 - uninstall on a database where We Are Here was never installed does nothing and does not fail
+ok 16 - upgrade 0002 → 0003 keeps every row and id; old communities gain scope, category, artists; rollback refuses what 0002 cannot hold, asks before discarding, then restores 0002 exactly
+ok 17 - F-01 function privileges: anon can run only the four public reads; helpers are unreachable; no pattern-matched grants
+ok 18 - F-01b tables: RLS forced and no grants for API roles on any table of ours
+ok 19 - F-13 anonymous (guest) sessions are refused by every function that needs an account
+ok 20 - F-06 a verified community that changes name, description, rules, city or links loses the badge and is queued for re-review
+ok 21 - F-06b self review by a staff member who also belongs to the community: recorded in 0002, REFUSED from 0003 (Pass 04–05)
+ok 22 - F-07 invisible and bidirectional characters are refused in names, cities, labels, events; legitimate scripts and emoji still work
+ok 23 - F-08 moderators never receive auth user ids: members are addressed by an opaque reference
+ok 24 - F-09 an owner leaving does not hand the community to a plain member
+ok 25 - F-09b admins and moderators do inherit, highest rank first
+ok 26 - F-10 deleting a row in auth.users hands communities over, never blocks, and leaves nobody ownerless unnoticed
+ok 27 - F-10b a failing hand-over must never block deleting the account
+ok 28 - F-11 deleting my data removes my requests (with their messages), report authorship and creator references
+ok 29 - F-12 suspended and archived communities are frozen for their administrators and serve no links
+ok 30 - F-14 invitations: expired, revoked, exhausted, wrong community and guessed tokens are all refused
+ok 31 - F-15 audit log keeps field names, never the client payload
+ok 32 - F-16 review queue shows staff the links they must check, and still no member lists or emails
+ok 33 - F-17 settings and tickets are not reachable by API roles
+ok 34 - migration backfill: existing rows keep ids and gain scope/category/management/artists
+ok 35 - classification: scope, country, city, region and categories are validated by the database
+ok 36 - multi-artist: several artists, none, limits, shared catalogue untouched; international is not counted in any country
+ok 37 - search: text (name, description, artist, accents, prefix), filters, combination, sort, pagination
+ok 38 - search hides what must stay hidden: pending, suspended, archived, unlisted, inactive artist; and never leaks private links
+ok 39 - listed communities: staff only, public data only, unmanaged, never verified, no members, no events, no join
+ok 40 - claims: lifecycle, privacy of evidence, no self-approval, concurrency, independence from verification
+ok 41 - claim, request and artist actions need a captcha ticket when Turnstile is on, one ticket per action
+ok 42 - correction / removal requests: only for listed communities, staff-only reading, archive on removal
+ok 43 - artist requests: moderated, shared catalogue only grows, no self-approval
+ok 44 - platforms: new platforms need their own hosts; purpose is stored; private links stay private
+ok 45 - duplicates: same link is refused at creation; same name/link pairs are shown to staff and never merged
+ok 46 - self review: a moderator cannot publish or verify a community they created or belong to
+ok 47 - favourites: private, per user, not membership; import is explicit; deleting my data removes them
+ok 48 - meetups: public, filterable, never members-only, never from hidden communities; kinds and formats
+ok 49 - images: service-only functions; only admins; only public communities are served; replace and remove queue the old file; orphans are found
+ok 50 - moderation queue carries everything staff must see, and only staff can see it
+ok 51 - privileges: anon reads only the public discovery functions; user functions need an account; images are service-only; no table access
+ok 52 - My Space: memberships, claims, favourites, meetups and requests in one call
+ok 53 - country and artist landing pages, cities, artist search
+ok 54 - cards for a visitor’s device list: only what the public directory shows, at most 50, nothing hidden
+ok 55 - anonymous visitors can browse but never write or touch tables
+ok 56 - profile: guests (anonymous sessions) and people without a profile cannot create or join; 18+ is required
+ok 57 - create: validated slug, safe links only, starts hidden in review
+ok 58 - rate limit: at most 3 communities waiting for review per person
+ok 59 - only Oneko staff publish and verify; owners cannot verify themselves
+ok 60 - private links: hidden from visitors and non-members (count only), visible to members
+ok 61 - request to join: one pending request, moderators decide, members cannot, approval grants access
+ok 62 - roles: nobody manages equals or superiors, admins cannot create admins, ownership only by transfer
+ok 63 - cross-community isolation: staff of one community have no power over another
+ok 64 - membership modes: open joins at once, invite needs a valid single-use token, directory-only cannot be joined
+ok 65 - rejection cools down for a week; withdrawing works
+ok 66 - directory filters, unlisted and suspended communities
+ok 67 - reports: one open report per person, visible only to staff
+ok 68 - ownership transfer and account deletion keep exactly one owner
+ok 69 - audit log records the sensitive actions, never emails or tokens
+ok 70 - direct RPC calls without a ticket are refused: create, join (open and request), report
+ok 71 - the old unticketed function signatures no longer exist (no overload to call around the check)
+ok 72 - forged, wrong-user, wrong-action, expired and reused tickets are all refused
+ok 73 - a rejected request does not burn the ticket; a successful one does
+ok 74 - joining: open and request communities need a ticket; invitations and invite-only/directory messages do not
+ok 75 - reports need a ticket per report; one ticket cannot file two
+ok 76 - API roles cannot issue, read or write tickets or the captcha switch
+ok 77 - issuing: same Cloudflare token only once, guests and unknown users refused, 20 tickets per 10 minutes
+ok 78 - local/test mode: with the switch off nothing needs a ticket, and the app is told
+ok 79 - handler: a verified token becomes a ticket that the database accepts once
+ok 80 - handler: Cloudflare says no, says duplicate, or is unreachable → no ticket (fails closed)
+ok 81 - handler: a token Cloudflare would accept twice is still exchanged only once
+ok 82 - handler: token minted for another action or another hostname is refused
+ok 83 - handler: no session, guest session, bad input, wrong method, foreign origin, missing configuration
+ok 84 - handler: rate limit of 20 tickets per user per 10 minutes surfaces as 429, and secrets only go where they should
+# tests 84
+# pass 84
+# fail 0
+
+## browser suites (Chromium; static server applies vercel.json headers incl. CSP; Supabase = tests/gateway.ts stand-in, Cloudflare and Umami SIMULATED)
+### e2e.py (functional, desktop + 390px mobile)
+PASS globe canvas renders
+PASS landing counts · FAN COMMUNITIES AROUND THE WORLD |  | 7 communities in 5 countries |  | Browse the directory | Find your country | Register a community | Artist | All artists | Backstreet Boys | NSYNC
+PASS search → country panel URL · http://127.0.0.1:4300/?country=spain
+PASS Spain panel lists 3 (all artists)
+PASS artist filter → URL /backstreet-boys/spain and 2 cards · http://127.0.0.1:4300/backstreet-boys/spain
+PASS city filter Madrid → 1
+PASS platform filter Telegram → Barcelona only
+PASS Escape closes panel → /backstreet-boys · http://127.0.0.1:4300/backstreet-boys
+PASS browser Back reopens the country
+PASS anon: private WhatsApp link not in page
+PASS anon: public Instagram link shown + hidden count
+PASS anon: request needs sign-in
+PASS verified badge
+PASS route /admin
+PASS route /no-such-artist
+PASS route /communities/does-not-exist
+PASS route /communities/bsb-estonia
+PASS fan without profile sees profile form with 18+
+PASS profile refused without 18+ confirmation
+PASS request sent
+PASS owner sees pending count
+PASS admin panel shows request with message
+PASS approved
+PASS unsafe WhatsApp host flagged in the form
+PASS member sees private WhatsApp link
+PASS external links open safely
+PASS left community; private link gone
+PASS registered, waiting for review
+PASS anon cannot see it before review
+PASS review queue lists 2 pending · 2
+PASS Portugal now counted · FAN COMMUNITIES AROUND THE WORLD |  | 8 communities in 6 countries |  | Browse the directory | Find your country | Register a community | Artist | All artists | Backstreet Boys | NSYNC
+PASS non-staff refused review queue
+PASS invite link created
+PASS invite-only without token
+PASS joined by invitation
+PASS mobile home: no horizontal overflow
+PASS mobile country: no horizontal overflow
+PASS mobile community: no horizontal overflow
+PASS mobile new: no horizontal overflow
+icons [[254, 6, 40], [296, 6, 40], [338, 6, 40]]
+ERRORS []
+### e2e_globe.py
+1280 hover tooltip: Spain · 3 communities
+1280 clicked (573, 265) → /?country=spain | panel: 🇪🇸 Spain | cards: 3 []
+390 clicked (192, 559) → /communities | panel: - | cards: 0 []
+### e2e_globe_geometry.py (antimeridian)
+PASS original/desktop Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS original/desktop Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS original/desktop Alaska hovered+selected: clean
+PASS original/desktop point query Siberia: RU
+PASS original/desktop point query Chukotka east of 180°: RU
+PASS original/desktop point query Chukotka west of 180°: RU
+PASS original/desktop point query Wrangel Island: RU
+PASS original/desktop point query Alaska: US
+PASS original/desktop point query sea near Fiji: nothing
+PASS original/desktop point query Fiji Viti Levu
+PASS original/desktop point query Fiji Vanua Levu west of 180°
+PASS original/desktop point query Fiji Fiji island east of 180°
+PASS original/desktop Arctic ocean is not a country (was inside the ring)
+PASS original/desktop click on Chukotka (east of 180°) opens Russia
+PASS original/desktop hovering the empty Arctic shows no tooltip
+PASS original/desktop clicking the empty Arctic selects nothing
+PASS original/desktop hover the Fiji island east of 180° names Fiji
+PASS original/desktop click the Fiji island east of 180° opens Fiji
+PASS original/desktop rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS original/desktop country border visible on empty countries (max contrast in a 9px patch 1.92 ≥ 1.25)
+PASS original/desktop home: globe centre y=326 is the middle of the free area (326±3)
+PASS original/desktop opening a country pads the globe, closing it restores the centring
+PASS original/desktop no page errors
+PASS original/mobile Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS original/mobile Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS original/mobile Alaska hovered+selected: clean
+PASS original/mobile point query Siberia: RU
+PASS original/mobile point query Chukotka east of 180°: RU
+PASS original/mobile point query Chukotka west of 180°: RU
+PASS original/mobile point query Wrangel Island: RU
+PASS original/mobile point query Alaska: US
+PASS original/mobile point query sea near Fiji: nothing
+PASS original/mobile point query Fiji Viti Levu
+PASS original/mobile point query Fiji Vanua Levu west of 180°
+PASS original/mobile point query Fiji Fiji island east of 180°
+PASS original/mobile Arctic ocean is not a country (was inside the ring)
+PASS original/mobile tap on Chukotka (east of 180°) opens Russia
+PASS original/mobile tap the Fiji island east of 180° opens Fiji
+PASS original/mobile rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS original/mobile country border visible on empty countries (max contrast in a 9px patch 1.92 ≥ 1.25)
+PASS original/mobile home: globe centre y=267 is the middle of the free area (267±3)
+PASS original/mobile opening a country pads the globe, closing it restores the centring
+PASS original/mobile no page errors
+PASS millennium/desktop Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS millennium/desktop Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS millennium/desktop Alaska hovered+selected: clean
+PASS millennium/desktop point query Siberia: RU
+PASS millennium/desktop point query Chukotka east of 180°: RU
+PASS millennium/desktop point query Chukotka west of 180°: RU
+PASS millennium/desktop point query Wrangel Island: RU
+PASS millennium/desktop point query Alaska: US
+PASS millennium/desktop point query sea near Fiji: nothing
+PASS millennium/desktop point query Fiji Viti Levu
+PASS millennium/desktop point query Fiji Vanua Levu west of 180°
+PASS millennium/desktop point query Fiji Fiji island east of 180°
+PASS millennium/desktop Arctic ocean is not a country (was inside the ring)
+PASS millennium/desktop click on Chukotka (east of 180°) opens Russia
+PASS millennium/desktop hovering the empty Arctic shows no tooltip
+PASS millennium/desktop clicking the empty Arctic selects nothing
+PASS millennium/desktop hover the Fiji island east of 180° names Fiji
+PASS millennium/desktop click the Fiji island east of 180° opens Fiji
+PASS millennium/desktop rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS millennium/desktop country border visible on empty countries (max contrast in a 9px patch 1.92 ≥ 1.25)
+PASS millennium/desktop home: globe centre y=326 is the middle of the free area (326±3)
+PASS millennium/desktop opening a country pads the globe, closing it restores the centring
+PASS millennium/desktop no page errors
+PASS millennium/mobile Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS millennium/mobile Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS millennium/mobile Alaska hovered+selected: clean
+PASS millennium/mobile point query Siberia: RU
+PASS millennium/mobile point query Chukotka east of 180°: RU
+PASS millennium/mobile point query Chukotka west of 180°: RU
+PASS millennium/mobile point query Wrangel Island: RU
+PASS millennium/mobile point query Alaska: US
+PASS millennium/mobile point query sea near Fiji: nothing
+PASS millennium/mobile point query Fiji Viti Levu
+PASS millennium/mobile point query Fiji Vanua Levu west of 180°
+PASS millennium/mobile point query Fiji Fiji island east of 180°
+PASS millennium/mobile Arctic ocean is not a country (was inside the ring)
+PASS millennium/mobile tap on Chukotka (east of 180°) opens Russia
+PASS millennium/mobile tap the Fiji island east of 180° opens Fiji
+PASS millennium/mobile rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS millennium/mobile country border visible on empty countries (max contrast in a 9px patch 1.92 ≥ 1.25)
+PASS millennium/mobile home: globe centre y=267 is the middle of the free area (267±3)
+PASS millennium/mobile opening a country pads the globe, closing it restores the centring
+PASS millennium/mobile no page errors
+PASS black-blue/desktop Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS black-blue/desktop Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS black-blue/desktop Alaska hovered+selected: clean
+PASS black-blue/desktop point query Siberia: RU
+PASS black-blue/desktop point query Chukotka east of 180°: RU
+PASS black-blue/desktop point query Chukotka west of 180°: RU
+PASS black-blue/desktop point query Wrangel Island: RU
+PASS black-blue/desktop point query Alaska: US
+PASS black-blue/desktop point query sea near Fiji: nothing
+PASS black-blue/desktop point query Fiji Viti Levu
+PASS black-blue/desktop point query Fiji Vanua Levu west of 180°
+PASS black-blue/desktop point query Fiji Fiji island east of 180°
+PASS black-blue/desktop Arctic ocean is not a country (was inside the ring)
+PASS black-blue/desktop click on Chukotka (east of 180°) opens Russia
+PASS black-blue/desktop hovering the empty Arctic shows no tooltip
+PASS black-blue/desktop clicking the empty Arctic selects nothing
+PASS black-blue/desktop hover the Fiji island east of 180° names Fiji
+PASS black-blue/desktop click the Fiji island east of 180° opens Fiji
+PASS black-blue/desktop rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS black-blue/desktop country border visible on empty countries (max contrast in a 9px patch 2.17 ≥ 1.25)
+PASS black-blue/desktop home: globe centre y=326 is the middle of the free area (326±3)
+PASS black-blue/desktop opening a country pads the globe, closing it restores the centring
+PASS black-blue/desktop no page errors
+PASS black-blue/mobile Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS black-blue/mobile Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS black-blue/mobile Alaska hovered+selected: clean
+PASS black-blue/mobile point query Siberia: RU
+PASS black-blue/mobile point query Chukotka east of 180°: RU
+PASS black-blue/mobile point query Chukotka west of 180°: RU
+PASS black-blue/mobile point query Wrangel Island: RU
+PASS black-blue/mobile point query Alaska: US
+PASS black-blue/mobile point query sea near Fiji: nothing
+PASS black-blue/mobile point query Fiji Viti Levu
+PASS black-blue/mobile point query Fiji Vanua Levu west of 180°
+PASS black-blue/mobile point query Fiji Fiji island east of 180°
+PASS black-blue/mobile Arctic ocean is not a country (was inside the ring)
+PASS black-blue/mobile tap on Chukotka (east of 180°) opens Russia
+PASS black-blue/mobile tap the Fiji island east of 180° opens Fiji
+PASS black-blue/mobile rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS black-blue/mobile country border visible on empty countries (max contrast in a 9px patch 2.13 ≥ 1.25)
+PASS black-blue/mobile home: globe centre y=267 is the middle of the free area (267±3)
+PASS black-blue/mobile opening a country pads the globe, closing it restores the centring
+PASS black-blue/mobile no page errors
+PASS backstreets-back/desktop Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS backstreets-back/desktop Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS backstreets-back/desktop Alaska hovered+selected: clean
+PASS backstreets-back/desktop point query Siberia: RU
+PASS backstreets-back/desktop point query Chukotka east of 180°: RU
+PASS backstreets-back/desktop point query Chukotka west of 180°: RU
+PASS backstreets-back/desktop point query Wrangel Island: RU
+PASS backstreets-back/desktop point query Alaska: US
+PASS backstreets-back/desktop point query sea near Fiji: nothing
+PASS backstreets-back/desktop point query Fiji Viti Levu
+PASS backstreets-back/desktop point query Fiji Vanua Levu west of 180°
+PASS backstreets-back/desktop point query Fiji Fiji island east of 180°
+PASS backstreets-back/desktop Arctic ocean is not a country (was inside the ring)
+PASS backstreets-back/desktop click on Chukotka (east of 180°) opens Russia
+PASS backstreets-back/desktop hovering the empty Arctic shows no tooltip
+PASS backstreets-back/desktop clicking the empty Arctic selects nothing
+PASS backstreets-back/desktop hover the Fiji island east of 180° names Fiji
+PASS backstreets-back/desktop click the Fiji island east of 180° opens Fiji
+PASS backstreets-back/desktop rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS backstreets-back/desktop country border visible on empty countries (max contrast in a 9px patch 1.94 ≥ 1.25)
+PASS backstreets-back/desktop home: globe centre y=326 is the middle of the free area (326±3)
+PASS backstreets-back/desktop opening a country pads the globe, closing it restores the centring
+PASS backstreets-back/desktop no page errors
+PASS backstreets-back/mobile Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS backstreets-back/mobile Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS backstreets-back/mobile Alaska hovered+selected: clean
+PASS backstreets-back/mobile point query Siberia: RU
+PASS backstreets-back/mobile point query Chukotka east of 180°: RU
+PASS backstreets-back/mobile point query Chukotka west of 180°: RU
+PASS backstreets-back/mobile point query Wrangel Island: RU
+PASS backstreets-back/mobile point query Alaska: US
+PASS backstreets-back/mobile point query sea near Fiji: nothing
+PASS backstreets-back/mobile point query Fiji Viti Levu
+PASS backstreets-back/mobile point query Fiji Vanua Levu west of 180°
+PASS backstreets-back/mobile point query Fiji Fiji island east of 180°
+PASS backstreets-back/mobile Arctic ocean is not a country (was inside the ring)
+PASS backstreets-back/mobile tap on Chukotka (east of 180°) opens Russia
+PASS backstreets-back/mobile tap the Fiji island east of 180° opens Fiji
+PASS backstreets-back/mobile rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS backstreets-back/mobile country border visible on empty countries (max contrast in a 9px patch 1.94 ≥ 1.25)
+PASS backstreets-back/mobile home: globe centre y=267 is the middle of the free area (267±3)
+PASS backstreets-back/mobile opening a country pads the globe, closing it restores the centring
+PASS backstreets-back/mobile no page errors
+PASS debut/desktop Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS debut/desktop Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS debut/desktop Alaska hovered+selected: clean
+PASS debut/desktop point query Siberia: RU
+PASS debut/desktop point query Chukotka east of 180°: RU
+PASS debut/desktop point query Chukotka west of 180°: RU
+PASS debut/desktop point query Wrangel Island: RU
+PASS debut/desktop point query Alaska: US
+PASS debut/desktop point query sea near Fiji: nothing
+PASS debut/desktop point query Fiji Viti Levu
+PASS debut/desktop point query Fiji Vanua Levu west of 180°
+PASS debut/desktop point query Fiji Fiji island east of 180°
+PASS debut/desktop Arctic ocean is not a country (was inside the ring)
+PASS debut/desktop click on Chukotka (east of 180°) opens Russia
+PASS debut/desktop hovering the empty Arctic shows no tooltip
+PASS debut/desktop clicking the empty Arctic selects nothing
+PASS debut/desktop hover the Fiji island east of 180° names Fiji
+PASS debut/desktop click the Fiji island east of 180° opens Fiji
+PASS debut/desktop rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS debut/desktop country border visible on empty countries (max contrast in a 9px patch 2.12 ≥ 1.25)
+PASS debut/desktop home: globe centre y=326 is the middle of the free area (326±3)
+PASS debut/desktop opening a country pads the globe, closing it restores the centring
+PASS debut/desktop no page errors
+PASS debut/mobile Russia hovered+selected: no rings or lines over the empty Arctic ocean (35 probes)
+PASS debut/mobile Fiji hovered+selected: no band across the globe (10 probes along its latitude)
+PASS debut/mobile Alaska hovered+selected: clean
+PASS debut/mobile point query Siberia: RU
+PASS debut/mobile point query Chukotka east of 180°: RU
+PASS debut/mobile point query Chukotka west of 180°: RU
+PASS debut/mobile point query Wrangel Island: RU
+PASS debut/mobile point query Alaska: US
+PASS debut/mobile point query sea near Fiji: nothing
+PASS debut/mobile point query Fiji Viti Levu
+PASS debut/mobile point query Fiji Vanua Levu west of 180°
+PASS debut/mobile point query Fiji Fiji island east of 180°
+PASS debut/mobile Arctic ocean is not a country (was inside the ring)
+PASS debut/mobile tap on Chukotka (east of 180°) opens Russia
+PASS debut/mobile tap the Fiji island east of 180° opens Fiji
+PASS debut/mobile rotation/zoom 0.8→5 over the antimeridian with Russia hovered: no artefacts
+PASS debut/mobile country border visible on empty countries (max contrast in a 9px patch 2.09 ≥ 1.25)
+PASS debut/mobile home: globe centre y=267 is the middle of the free area (267±3)
+PASS debut/mobile opening a country pads the globe, closing it restores the centring
+PASS debut/mobile no page errors
+
+215/215 passed
+### e2e_auth_redirect.py (OAuth return domain)
+PASS https://wearehe.re /my-space: email sign-in asks to return to the same domain and route
+PASS https://wearehe.re /my-space: email sign-in keeps PKCE (code challenge S256)
+PASS https://wearehe.re /my-space: the confirmation is shown
+PASS https://wearehe.re /my-space: Google sign-in asks to return to the same domain and route
+PASS https://wearehe.re /my-space: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://wearehe.re /my-space: provider is google and nothing else rides along (no invitation, no query)
+PASS https://wearehe.re /profile: email sign-in asks to return to the same domain and route
+PASS https://wearehe.re /profile: email sign-in keeps PKCE (code challenge S256)
+PASS https://wearehe.re /profile: the confirmation is shown
+PASS https://wearehe.re /profile: Google sign-in asks to return to the same domain and route
+PASS https://wearehe.re /profile: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://wearehe.re /profile: provider is google and nothing else rides along (no invitation, no query)
+PASS https://www.wearehe.re /my-space: email sign-in asks to return to the same domain and route
+PASS https://www.wearehe.re /my-space: email sign-in keeps PKCE (code challenge S256)
+PASS https://www.wearehe.re /my-space: the confirmation is shown
+PASS https://www.wearehe.re /my-space: Google sign-in asks to return to the same domain and route
+PASS https://www.wearehe.re /my-space: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://www.wearehe.re /my-space: provider is google and nothing else rides along (no invitation, no query)
+PASS https://www.wearehe.re /profile: email sign-in asks to return to the same domain and route
+PASS https://www.wearehe.re /profile: email sign-in keeps PKCE (code challenge S256)
+PASS https://www.wearehe.re /profile: the confirmation is shown
+PASS https://www.wearehe.re /profile: Google sign-in asks to return to the same domain and route
+PASS https://www.wearehe.re /profile: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://www.wearehe.re /profile: provider is google and nothing else rides along (no invitation, no query)
+PASS https://we-are-here-sigma.vercel.app /my-space: email sign-in asks to return to the same domain and route
+PASS https://we-are-here-sigma.vercel.app /my-space: email sign-in keeps PKCE (code challenge S256)
+PASS https://we-are-here-sigma.vercel.app /my-space: the confirmation is shown
+PASS https://we-are-here-sigma.vercel.app /my-space: Google sign-in asks to return to the same domain and route
+PASS https://we-are-here-sigma.vercel.app /my-space: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://we-are-here-sigma.vercel.app /my-space: provider is google and nothing else rides along (no invitation, no query)
+PASS https://we-are-here-sigma.vercel.app /profile: email sign-in asks to return to the same domain and route
+PASS https://we-are-here-sigma.vercel.app /profile: email sign-in keeps PKCE (code challenge S256)
+PASS https://we-are-here-sigma.vercel.app /profile: the confirmation is shown
+PASS https://we-are-here-sigma.vercel.app /profile: Google sign-in asks to return to the same domain and route
+PASS https://we-are-here-sigma.vercel.app /profile: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://we-are-here-sigma.vercel.app /profile: provider is google and nothing else rides along (no invitation, no query)
+PASS https://we-are-here-oneko.vercel.app /my-space: email sign-in asks to return to the same domain and route
+PASS https://we-are-here-oneko.vercel.app /my-space: email sign-in keeps PKCE (code challenge S256)
+PASS https://we-are-here-oneko.vercel.app /my-space: the confirmation is shown
+PASS https://we-are-here-oneko.vercel.app /my-space: Google sign-in asks to return to the same domain and route
+PASS https://we-are-here-oneko.vercel.app /my-space: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://we-are-here-oneko.vercel.app /my-space: provider is google and nothing else rides along (no invitation, no query)
+PASS https://we-are-here-oneko.vercel.app /profile: email sign-in asks to return to the same domain and route
+PASS https://we-are-here-oneko.vercel.app /profile: email sign-in keeps PKCE (code challenge S256)
+PASS https://we-are-here-oneko.vercel.app /profile: the confirmation is shown
+PASS https://we-are-here-oneko.vercel.app /profile: Google sign-in asks to return to the same domain and route
+PASS https://we-are-here-oneko.vercel.app /profile: Google sign-in keeps PKCE (code_challenge, method s256)
+PASS https://we-are-here-oneko.vercel.app /profile: provider is google and nothing else rides along (no invitation, no query)
+PASS https://some-other-preview.vercel.app: email sign-in refused with an explanation, no request sent
+PASS https://some-other-preview.vercel.app: Google sign-in refused, no request sent
+
+50/50 passed
+### e2e_security.py (pass 02)
+PASS CSP present, no unsafe-inline / unsafe-eval / wildcard script
+PASS CSP: frame-ancestors none, object-src none, base-uri self
+PASS Referrer-Policy, nosniff, frame deny, permissions
+PASS globe + analytics load under the CSP (no violations)
+PASS invite link uses a fragment (#), 48 hex
+PASS invite token not stored in clear in the database
+PASS invite: token removed from the address bar immediately
+PASS invite: token not in history entries after navigating
+PASS invite: no request URL or Referer contains the token
+PASS invite: analytics payloads never contain the token or the slug
+PASS invite: analytics sends placeholder path
+PASS invite works for a signed-OUT visitor (asks to sign in, token kept)
+PASS invite: stored only for that community
+PASS invite for another community is not applied there
+PASS after sign-in the pending invitation is offered
+PASS invitation accepted, no captcha needed, token consumed from storage
+PASS expired invitation: clear message, token discarded
+PASS invite with a guessed token leaves the URL too
+PASS malformed invite value is ignored and removed
+PASS auth code removed from the address bar
+PASS auth code not in analytics nor in any request to another origin (Supabase, Umami, Cloudflare)
+PASS failed callback shows a human message, not raw text
+PASS error params removed from URL
+PASS legacy #access_token fragment removed
+PASS analytics: admin/community ids and slugs never sent
+PASS laura sees her communities
+PASS after switching to another account: no trace of the previous one
+PASS profile page shows Laura
+PASS sign-out: profile data gone from the page and from storage
+PASS join request shows the security check widget
+PASS button enabled only once the token arrived
+PASS request sent with a ticket
+PASS Cloudflare was asked server-side exactly once for it
+PASS the widget token never reaches PostgREST (only the ticket does)
+Traceback (most recent call last):
+  File "/tmp/wah/tests/e2e_security.py", line 126, in <module>
+    pg.evaluate('window.__ts.last.callback("FAIL-forced")'); pg.wait_for_timeout(300)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 9413, in evaluate
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.evaluate(expression=expression, arg=mapping.to_impl(arg))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_page.py", line 478, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 346, in evaluate
+    await self._channel.send(
+    ...<6 lines>...
+    )
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'callback')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:18)
+    at eval (<anonymous>)
+    at UtilityScript.evaluate (<anonymous>:311:30)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+### e2e_themes.py (Theme Engine)
+PASS default theme is We Are Here Original, nothing stored
+PASS palette icon matches the toolbar icons (40 px, same row)
+PASS picker lists 5 themes in 2 collections with 5 swatches each
+PASS selected indicator on the current theme
+PASS reset button disabled on the original
+PASS applies instantly: attribute, page background and meta theme-color
+PASS navigation state kept: same URL, country panel still open, same globe canvas (not re-created)
+PASS choice stored as an id only
+PASS persists after reload
+PASS keyboard: opening moves focus to the selected theme
+PASS keyboard: arrow + Enter selects the next theme
+PASS Escape closes the picker and returns focus to the palette button
+PASS restore returns to the original and clears storage
+PASS tampered stored value falls back safely
+PASS no flash: theme is applied before the app code runs
+PASS signed-in user can switch; reduced motion: no fade transition
+PASS original desktop: globe background follows the theme
+PASS original: legend visible on desktop, uses theme swatches
+PASS original mobile: globe background follows the theme
+PASS original mobile: no horizontal overflow
+PASS original mobile: picker fits the screen
+PASS millennium desktop: globe background follows the theme
+PASS millennium: legend visible on desktop, uses theme swatches
+PASS millennium mobile: globe background follows the theme
+PASS millennium mobile: no horizontal overflow
+PASS millennium mobile: picker fits the screen
+PASS black-blue desktop: globe background follows the theme
+PASS black-blue: legend visible on desktop, uses theme swatches
+PASS black-blue mobile: globe background follows the theme
+PASS black-blue mobile: no horizontal overflow
+PASS black-blue mobile: picker fits the screen
+PASS backstreets-back desktop: globe background follows the theme
+PASS backstreets-back: legend visible on desktop, uses theme swatches
+PASS backstreets-back mobile: globe background follows the theme
+PASS backstreets-back mobile: no horizontal overflow
+PASS backstreets-back mobile: picker fits the screen
+PASS debut desktop: globe background follows the theme
+PASS debut: legend visible on desktop, uses theme swatches
+PASS debut mobile: globe background follows the theme
+PASS debut mobile: no horizontal overflow
+PASS debut mobile: picker fits the screen
+PASS selected country is drawn (fill + outline)
+ERRORS []
+42/42 passed
+### a11y.py (axe-core WCAG 2.2 A/AA + best-practice, 20 pages x 5 themes)
+== theme original
+original home violations: 0
+original country violations: 0
+original community violations: 0
+original new violations: 0
+original mine violations: 0
+original admin violations: 0
+original review violations: 0
+original communities violations: 0
+original communities-filtered violations: 0
+original artist violations: 0
+original country-page violations: 0
+original meetups violations: 0
+original space violations: 0
+original space-anon violations: 0
+original privacy violations: 0
+original terms violations: 0
+original profile violations: 0
+original picker-open violations: 0
+original signin violations: 0
+original error-404 violations: 0
+== theme millennium
+millennium home violations: 0
+millennium country violations: 0
+millennium community violations: 0
+millennium new violations: 0
+millennium mine violations: 0
+millennium admin violations: 0
+millennium review violations: 0
+millennium communities violations: 0
+millennium communities-filtered violations: 0
+millennium artist violations: 0
+millennium country-page violations: 0
+millennium meetups violations: 0
+millennium space violations: 0
+millennium space-anon violations: 0
+millennium privacy violations: 0
+millennium terms violations: 0
+millennium profile violations: 0
+millennium picker-open violations: 0
+millennium signin violations: 0
+millennium error-404 violations: 0
+== theme black-blue
+black-blue home violations: 0
+black-blue country violations: 0
+black-blue community violations: 0
+black-blue new violations: 0
+black-blue mine violations: 0
+black-blue admin violations: 0
+black-blue review violations: 0
+black-blue communities violations: 0
+black-blue communities-filtered violations: 0
+black-blue artist violations: 0
+black-blue country-page violations: 0
+black-blue meetups violations: 0
+black-blue space violations: 0
+black-blue space-anon violations: 0
+black-blue privacy violations: 0
+black-blue terms violations: 0
+black-blue profile violations: 0
+black-blue picker-open violations: 0
+black-blue signin violations: 0
+black-blue error-404 violations: 0
+== theme backstreets-back
+backstreets-back home violations: 0
+backstreets-back country violations: 0
+backstreets-back community violations: 0
+backstreets-back new violations: 0
+backstreets-back mine violations: 0
+backstreets-back admin violations: 0
+backstreets-back review violations: 0
+backstreets-back communities violations: 0
+backstreets-back communities-filtered violations: 0
+backstreets-back artist violations: 0
+backstreets-back country-page violations: 0
+backstreets-back meetups violations: 0
+backstreets-back space violations: 0
+backstreets-back space-anon violations: 0
+backstreets-back privacy violations: 0
+backstreets-back terms violations: 0
+backstreets-back profile violations: 0
+backstreets-back picker-open violations: 0
+backstreets-back signin violations: 0
+backstreets-back error-404 violations: 0
+== theme debut
+debut home violations: 0
+debut country violations: 0
+debut community violations: 0
+debut new violations: 0
+debut mine violations: 0
+debut admin violations: 0
+debut review violations: 0
+debut communities violations: 0
+debut communities-filtered violations: 0
+debut artist violations: 0
+debut country-page violations: 0
+debut meetups violations: 0
+debut space violations: 0
+debut space-anon violations: 0
+debut privacy violations: 0
+debut terms violations: 0
+debut profile violations: 0
+debut picker-open violations: 0
+debut signin violations: 0
+debut error-404 violations: 0
+serious/critical: 0
+finished

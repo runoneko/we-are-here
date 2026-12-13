@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 sys.argv=[sys.argv[0]]; exec(open('tests/e2e_security.py').read().split("ERRS=[]")[0])
 AXE=open('/tmp/axe/node_modules/axe-core/axe.min.js').read(); bad=0
 TH=['original','millennium','black-blue','backstreets-back','debut']
-pages=[('home','/',None),('country','/backstreet-boys/spain',None),('community','/community/bsb-spain',None),('new','/new?country=PT','fan'),('mine','/my-communities','laura'),('admin','/admin/community/ID','laura'),('review','/admin/review','staff'),('privacy','/privacy',None),('terms','/terms',None),('profile','/profile','laura'),('picker-open','/','PICKER'),('signin','/profile',None),('error-404','/nope-nope/xx',None)]
+pages=[('home','/',None),('country','/backstreet-boys/spain',None),('community','/communities/bsb-spain',None),('new','/new?country=PT','fan'),('mine','/my-space?tab=communities','laura'),('admin','/admin/community/ID','laura'),('review','/admin/review','staff'),('communities','/communities',None),('communities-filtered','/communities?country=ES&category=fan_club',None),('artist','/artists/backstreet-boys',None),('country-page','/countries/es',None),('meetups','/meetups',None),('space','/my-space','laura'),('space-anon','/my-space',None),('privacy','/privacy',None),('terms','/terms',None),('profile','/profile','laura'),('picker-open','/','PICKER'),('signin','/profile',None),('error-404','/nope-nope/xx',None)]
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for theme in TH:
