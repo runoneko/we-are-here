@@ -165,7 +165,23 @@ a.primary { width: 100%; text-decoration: none; }
 @media (max-width: 420px) { .filters { grid-template-columns: 1fr 1fr; } .row2 { grid-template-columns: 1fr; } .link-row { grid-template-columns: 1fr; } }
 
 /* ── theme picker ── */
-.theme-pop { position: absolute; z-index: 40; top: calc(54px + var(--safeT)); right: 10px; width: min(320px, calc(100% - 20px)); max-height: calc(100% - 80px - var(--safeT)); overflow: auto; background: var(--panel-bg); border: 1px solid var(--line2); border-radius: 18px; box-shadow: 0 18px 40px var(--shadow); padding: 12px; animation: in .16s ease-out; }
+
+.theme-pop {
+  position: fixed;
+  z-index: 40;
+  top: calc(54px + var(--safeT));
+  right: 10px;
+  width: min(320px, calc(100% - 20px));
+  max-height: calc(100dvh - 80px - var(--safeT));
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px var(--shadow);
+  padding: 12px;
+  animation: in .16s ease-out;
+}
+
 .theme-pop h2 { margin: 0 0 2px; font-size: 15px; }
 .theme-pop h3 { margin: 12px 4px 4px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
 .theme-pop .note { margin: 0 4px 4px; font-size: 12px; color: var(--ink2); }
