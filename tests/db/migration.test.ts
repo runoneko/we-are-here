@@ -29,7 +29,7 @@ async function fingerprint(db: pg.Client) {
 const anonFns = async (db: pg.Client) => (await db.query(`select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname like 'community\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1`)).rows.map((r) => r.proname);
 
 test('migration files: ordered, 0001 untouched, rollback and uninstall are the only ways down', () => {
-  assert.deepEqual(migrations().map((f) => f.split('/').pop()), ['20261212_0001_fandom_community.sql', '20261213_0002_hardening.sql']);
+  assert.deepEqual(migrations().map((f) => f.split('/').pop()), ['20261212_0001_fandom_community.sql', '20261213_0002_hardening.sql', '20261214_0003_directory.sql', '20261214_0003a_platforms.sql']);
   assert.match(OLD_ROLLBACK, /SUPERSEDED/); assert.ok(!/drop schema (if exists )?fandom/i.test(OLD_ROLLBACK.replace(/--.*$/gm, '').replace(/'[^']*'/g, '')), 'the old script must not drop fandom any more');
   assert.ok(!/(drop|alter|truncate|delete)[^;]*\bfandom\.artists|(drop|alter)\s+schema\s+fandom/i.test(ROLLBACK2.replace(/--.*$/gm, '')), 'the pass-02 rollback never drops or alters the shared catalogue');
   assert.ok(!/cascade/i.test(ROLLBACK2.replace(/--.*$/gm, '')) && !/cascade/i.test(UNINSTALL.replace(/--.*$/gm, '').replace(/'[^']*'/g, '')), 'no CASCADE anywhere in the rollback scripts');
@@ -81,7 +81,7 @@ test('upgrade 0001 → 0002 keeps every row, keeps invitations working, keeps ve
 });
 
 test('fresh install and upgrade end in the same structure', async () => {
-  await setup('wah_fresh'); await setup('wah_fresh_up', '0001');
+  await setup('wah_fresh', '0002'); await setup('wah_fresh_up', '0001');
   const a = await open('wah_fresh'), b = await open('wah_fresh_up'); await b.query(M2);
   assert.deepEqual(await fingerprint(b), await fingerprint(a));
 });
@@ -131,4 +131,52 @@ test('uninstall on a database where We Are Here was never installed does nothing
   await admin.query('drop database if exists wah_empty with (force)'); await admin.query('create database wah_empty'); await admin.end();
   const db = await open('wah_empty'); await db.query('create schema auth; create table auth.users (id uuid primary key)');
   await db.query(UNINSTALL);
+});
+
+const M3 = [read('migrations/20261214_0003_directory.sql')], M3A = read('migrations/20261214_0003a_platforms.sql'), ROLLBACK3 = read('rollback/20261214_0003_rollback.sql');
+test('upgrade 0002 → 0003 keeps every row and id; old communities gain scope, category, artists; rollback refuses what 0002 cannot hold, asks before discarding, then restores 0002 exactly', async () => {
+  await setup('wah_up3', '0002'); const db = await open('wah_up3'); const base = await fingerprint(db);
+  const [o, a, f, st] = [uuid(), uuid(), uuid(), uuid()]; await addUsers(db, [o, a, f, st]); await db.query('insert into community.platform_admins values ($1)', [st]); await db.query(`update community.settings set value = 'false'`);
+  const g = await call(db, o, 'community_create', { p: { artist: 'backstreet-boys', slug: 'up3-madrid', name: 'Upgrade Madrid', country: 'ES', city: 'Madrid', membershipMode: 'invite', links: [link('whatsapp', 'https://chat.whatsapp.com/KEEP3')] } });
+  const g2 = await call(db, o, 'community_create', { p: { artist: 'backstreet-boys', slug: 'up3-spain', name: 'Upgrade Spain', country: 'ES', membershipMode: 'open' } });
+  for (const x of [g, g2]) await call(db, st, 'community_review', { p_group: x.id, p_status: 'published' });
+  const tok = await call(db, o, 'community_invite_create', { p_group: g.id, p_days: 7, p_max_uses: 5 });
+  await call(db, a, 'community_join', { p_slug: 'up3-madrid', p_invite: tok });
+  await call(db, o, 'community_event_add', { p_group: g.id, p_title: 'Old event', p_starts_on: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), p_city: 'Madrid' });
+  await call(db, f, 'community_report', { p_group: g.id, p_reason: 'spam', p_details: 'x' });
+  const counts = async () => (await db.query(`select (select count(*) from community.groups)::int g, (select count(*) from community.members)::int m, (select count(*) from community.join_requests)::int r, (select count(*) from community.invites)::int i,
+    (select count(*) from community.links)::int l, (select count(*) from community.reports)::int rep, (select count(*) from community.events)::int ev, (select count(*) from community.profiles)::int p, (select count(*) from fandom.artists)::int ar`)).rows[0];
+  const before = await counts(); const ids = (await db.query(`select id, slug, created_at from community.groups order by slug`)).rows;
+
+  for (const m of M3) await db.query(m); await db.query(M3A);
+  assert.deepEqual(await counts(), before, 'upgrade changed row counts');
+  assert.deepEqual((await db.query(`select id, slug, created_at from community.groups order by slug`)).rows, ids, 'ids, slugs and dates unchanged');
+  const r = (await db.query(`select slug, scope, category, management, published_at is not null pub, (select count(*)::int from community.group_artists a where a.group_id = g.id) na, artist_id is not null has_artist from community.groups g order by slug`)).rows;
+  assert.deepEqual(r, [{ slug: 'up3-madrid', scope: 'local', category: 'other', management: 'managed', pub: true, na: 1, has_artist: true }, { slug: 'up3-spain', scope: 'national', category: 'other', management: 'managed', pub: true, na: 1, has_artist: true }].map((x) => ({ ...x })));
+  assert.equal((await call(db, null, 'community_search', { p: { country: 'ES' } })).total, 2, 'old communities show up in the new directory');
+  assert.equal((await call(db, null, 'community_get', { p_slug: 'up3-madrid' })).artists[0].slug, 'backstreet-boys');
+  assert.equal((await call(db, null, 'community_meetups', { p: {} })).items[0].title, 'Old event', 'old events appear as meetups');
+  assert.equal((await call(db, f, 'community_join', { p_slug: 'up3-madrid', p_invite: tok })).state, 'member', 'an invitation made before the upgrade still works');
+
+  // ── rollback ──
+  await db.query(`select set_config('wah.confirm_rollback_0003', '', false)`);
+  const intl = await call(db, o, 'community_create', { p: { slug: 'up3-intl', name: 'International One', scope: 'international', artists: [], category: 'global_community' } });
+  await assert.rejects(db.query(ROLLBACK3), /international or have no artist/);
+  assert.equal((await db.query('select count(*)::int n from community.groups')).rows[0].n, 3, 'a refused rollback changed nothing');
+  await db.query(`delete from community.audit_log where group_id = $1`, [intl.id]); await db.query(`delete from community.members where group_id = $1`, [intl.id]); await db.query(`delete from community.groups where id = $1`, [intl.id]);
+  await call(db, o, 'community_favorite_set', { p_group: g.id, p_on: true });
+  await assert.rejects(db.query(ROLLBACK3), /Pass 04-05 tables hold \d+ rows/);
+  assert.equal((await db.query('select count(*)::int n from community.favorites')).rows[0].n, 1);
+  await db.query(`select set_config('wah.confirm_rollback_0003', 'DISCARD PASS 04-05 DATA', false)`);
+  await db.query(ROLLBACK3);
+  const after = await counts(); assert.deepEqual({ ...after, m: 0 }, { ...before, m: 0 });
+  assert.deepEqual((await db.query(`select id, slug from community.groups order by slug`)).rows, ids.map(({ id, slug }) => ({ id, slug })), 'communities kept');
+  // 0003a's three enum values cannot be removed by PostgreSQL; compare structure without them
+  const strip = (l: string[]) => l.map((x) => x.replace(/,reddit|,tiktok|,youtube/g, ''));
+  assert.deepEqual(strip(await fingerprint(db)), strip(base), 'after rollback the structure equals a database that only ever had 0002');
+  assert.deepEqual(await anonFns(db), ['community_artists', 'community_config', 'community_country_counts', 'community_directory', 'community_get']);
+  assert.equal((await call(db, o, 'community_admin', { p_group: g.id })).members.length, (await db.query('select count(*)::int n from community.members where group_id = $1', [g.id])).rows[0].n, 'the 0002 API works again');
+  assert.equal((await db.query(`select count(*)::int n from fandom.artists`)).rows[0].n, before.ar, 'the shared catalogue was never touched');
+  for (const m of M3) await db.query(m);                                                                      // …and 0003 can be applied again
+  assert.equal((await call(db, null, 'community_search', { p: {} })).total, 2);
 });

@@ -1,0 +1,93 @@
+TAP version 13
+# (node:1033) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: production: the sign-in returns to the domain it started from, on the same path — both authorised domains
+ok 1 - production: the sign-in returns to the domain it started from, on the same path — both authorised domains
+  ---
+  duration_ms: 1.108922
+  type: 'test'
+  ...
+# Subtest: production: localhost and every other host are refused, never silently accepted
+ok 2 - production: localhost and every other host are refused, never silently accepted
+  ---
+  duration_ms: 0.618059
+  type: 'test'
+  ...
+# Subtest: development only: loopback is accepted, but still not arbitrary hosts
+ok 3 - development only: loopback is accepted, but still not arbitrary hosts
+  ---
+  duration_ms: 0.303367
+  type: 'test'
+  ...
+# Subtest: extra origins from VITE_AUTH_ORIGINS must be https and exact; garbage is ignored
+ok 4 - extra origins from VITE_AUTH_ORIGINS must be https and exact; garbage is ignored
+  ---
+  duration_ms: 0.882779
+  type: 'test'
+  ...
+# Subtest: the return path keeps the route only: no query, no fragment, no protocol-relative or traversal tricks
+ok 5 - the return path keeps the route only: no query, no fragment, no protocol-relative or traversal tricks
+  ---
+  duration_ms: 0.282075
+  type: 'test'
+  ...
+# (node:1034) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: registry: five themes, unique ids, every token a valid hex colour, collections exist
+ok 6 - registry: five themes, unique ids, every token a valid hex colour, collections exist
+  ---
+  duration_ms: 4.49144
+  type: 'test'
+  ...
+# Subtest: Backstreet Boys palettes are exactly the five colours of the brief, in order
+ok 7 - Backstreet Boys palettes are exactly the five colours of the brief, in order
+  ---
+  duration_ms: 0.342454
+  type: 'test'
+  ...
+# Subtest: WCAG 2.2: every text, status, focus, button and globe pair meets its threshold in every theme
+ok 8 - WCAG 2.2: every text, status, focus, button and globe pair meets its threshold in every theme
+  ---
+  duration_ms: 0.732408
+  type: 'test'
+  ...
+# Subtest: status colours stay recognisable: success is green-dominant, error red-dominant, warning red+green over blue, in every theme
+ok 9 - status colours stay recognisable: success is green-dominant, error red-dominant, warning red+green over blue, in every theme
+  ---
+  duration_ms: 0.248836
+  type: 'test'
+  ...
+# Subtest: src/theme/themes.css is in sync with the registry (run `npm run themes`)
+ok 10 - src/theme/themes.css is in sync with the registry (run `npm run themes`)
+  ---
+  duration_ms: 0.613212
+  type: 'test'
+  ...
+# Subtest: no component or stylesheet hard-codes a UI colour: everything goes through tokens
+ok 11 - no component or stylesheet hard-codes a UI colour: everything goes through tokens
+  ---
+  duration_ms: 0.351488
+  type: 'test'
+  ...
+# Subtest: theme-init.js only accepts a safe id and the CSP stays strict (no inline script or style allowed)
+ok 12 - theme-init.js only accepts a safe id and the CSP stays strict (no inline script or style allowed)
+  ---
+  duration_ms: 0.281314
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 309.890316
+(node:1064) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+original: 36 pairs checked
+millennium: 36 pairs checked
+black-blue: 36 pairs checked
+backstreets-back: 36 pairs checked
+debut: 36 pairs checked

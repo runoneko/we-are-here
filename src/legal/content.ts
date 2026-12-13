@@ -24,6 +24,11 @@ export const PRIVACY: Doc = {
       'Communities you register: the name, description, rules, country, city, languages, how people join, the links you add (and whether each is members only), events, and the fact that you created it.',
       'Reports: if you report a community, the reason and the details you write (up to 1000 characters) and which account sent it. The community and its administrators cannot see who reported.',
       'Invitations: when an administrator creates an invitation link, we store only a one-way hash of the secret token, its expiry and use count, never the token itself.',
+      'Saved communities (favourites): when you are signed in, the list is stored in your account and only you can see it. When you are not signed in it stays in your browser, and it is never moved to your account unless you choose to add it after signing in.',
+      'Ownership claims: if you ask to be recognised as the manager of a listed community, we store your claim, your explanation and evidence, who decided it and when. Evidence is never shown publicly or to community members.',
+      'Corrections and removal requests: the text you send and the account that sent it, visible only to ONEKO reviewers.',
+      'Community images: the logo and banner an administrator uploads. We check and re-encode them on our server (which removes camera and location metadata) and keep them in a private storage bucket, served only while the community is public and published.',
+      'Artist suggestions: the name you suggest and the optional note.',
       'Security records: a log of sensitive actions (for example a request approved, a role changed, a community archived) with pseudonymous account identifiers, and short-lived records that prove you passed the security check (hashes only).',
     ] },
     { h: 'Who can see your name', p: [
@@ -33,6 +38,8 @@ export const PRIVACY: Doc = {
       'To keep people safe: review new communities before they appear, handle reports, verify or suspend communities, prevent abuse and spam (security check and rate limits), and keep a record of sensitive actions.',
       'To understand use of the service in aggregate (see Analytics).',
       '[Legal bases for each purpose under the GDPR: to be confirmed by ONEKO OÜ.]'] },
+    { h: 'Listed communities (not run by their members)', p: [
+      'Some communities are listed by ONEKO from public information. They have no owner on We Are Here, are labelled as unmanaged, are never marked as verified, and show where the information came from and when we last reviewed it. If you run one, you can ask for a correction or removal, or claim it from its page.'] },
     { h: 'Communities are independent', p: [
       'Each community is created and run by its own administrators. They decide who joins and what is shared in their group on an external platform. We Are Here does not operate those groups and cannot see what is said in them. When you follow a link to WhatsApp, Telegram, Facebook, Discord, Instagram, X or any other site, that platform\'s own terms and privacy policy apply. Group links marked "members only" are sent to your browser only if you are an approved member; outside links we open with referrer information turned off.'] },
     { h: 'Moderation and reports', p: [
@@ -81,6 +88,12 @@ export const TERMS: Doc = {
       'If you change a verified community\'s name, description, rules, city or links, its verification is removed until we review it again.'] },
     { h: 'What "Verified" means', p: [
       'A "Verified by We Are Here" badge means that, at the time of review, the We Are Here team saw that the community exists and matches its description. It is not an endorsement or a guarantee of anyone\'s conduct, and it can be removed at any time.'] },
+    { h: 'Directory, listings and claims', ul: [
+      'Listed communities are added by ONEKO from public information and are not endorsed by, or affiliated with, the people who run them or any artist.',
+      'You may ask to claim a listed community only if you genuinely run it. ONEKO reviews claims; false or misleading evidence leads to rejection and may lead to suspension of your account. Approving a claim does not verify the community; verification is a separate decision.',
+      'Images you upload must be yours or used with permission, must not use official artist artwork you have no right to use, and must not show other people\'s personal data. We may remove any image.',
+      'Meetups listed here are organised by community administrators, not by artists or promoters, and are not official concerts.',
+      'Saving a community is private to you. Following a link to another platform is your own decision; We Are Here never joins you to an external community.'] },
     { h: 'Acceptable use', ul: [
       'No harassment, hate, threats, doxxing or sharing other people\'s private information.',
       'No impersonation, scams, fraud, spam or misleading communities.',

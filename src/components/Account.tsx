@@ -17,7 +17,7 @@ export function SignIn({ intro }: { intro?: string }) {
     </form>
     {CONFIG.GOOGLE && <button onClick={() => signInWithGoogle().catch((x) => setError(message(x)))}>Continue with Google</button>}
     <p role="alert" className="error">{error}</p>
-    <p className="fine">Use the same account on Millennium Lights and I Was There when shared sign-in arrives. Sessions are not shared between sites yet.</p>
+    <p className="fine">We Are Here keeps its own sign-in. Signing in here does not sign you in on other sites, and the other way round.</p>
   </div>;
 }
 

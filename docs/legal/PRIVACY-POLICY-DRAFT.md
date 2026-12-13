@@ -24,6 +24,11 @@ You can browse the globe, country pages, the community directory and public comm
 - Communities you register: the name, description, rules, country, city, languages, how people join, the links you add (and whether each is members only), events, and the fact that you created it.
 - Reports: if you report a community, the reason and the details you write (up to 1000 characters) and which account sent it. The community and its administrators cannot see who reported.
 - Invitations: when an administrator creates an invitation link, we store only a one-way hash of the secret token, its expiry and use count, never the token itself.
+- Saved communities (favourites): if you are signed in, the list of communities you save is stored in your account and is visible only to you. If you are not signed in, it is kept only in your browser; we never move it to your account unless you choose "Add to my account" after signing in.
+- Ownership claims: if you ask to be recognised as the manager of a community listed by ONEKO, we store your claim, the explanation and the evidence you write, which of our reviewers decided it, and when. Evidence is never shown publicly or to community members.
+- Corrections and removal requests: the text you send and the account that sent it, visible only to ONEKO reviewers.
+- Community images: if you are an administrator, the logo and banner you upload. We check and re-encode them on our server, which removes camera and location metadata. They are stored in a private Supabase Storage bucket and served only while the community is public and published.
+- Artist suggestions: the name you suggest and the optional note.
 - Security records: a log of sensitive actions (for example a request approved, a role changed, a community archived) with pseudonymous account identifiers, and short-lived records that prove you passed the security check (hashes only).
 
 ## Who can see your name
@@ -36,6 +41,9 @@ Your display name is shown only to the administrators and moderators of communit
 - To keep people safe: review new communities before they appear, handle reports, verify or suspend communities, prevent abuse and spam (security check and rate limits), and keep a record of sensitive actions.
 - To understand use of the service in aggregate (see Analytics).
 - [Legal bases for each purpose under the GDPR: to be confirmed by ONEKO OÜ.]
+
+## Listed communities (not run by their members)
+Some communities are listed by ONEKO from public information. They have no owner on We Are Here, are labelled as unmanaged, are never marked as verified, and show where the information came from and when we last reviewed it. If you run one, you can ask us to correct or remove the listing or claim it from its page.
 
 ## Communities are independent
 

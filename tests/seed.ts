@@ -12,7 +12,7 @@ async function call(user: string, fn: string, args: Record<string, unknown>) {
 }
 await db.connect();
 await db.query("update community.settings set value = 'false'::jsonb where key = 'captcha_required'");   // seeding goes through the same functions; the e2e switches the check back on
-await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
+await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.group_artists, community.listings, community.claims, community.change_requests, community.artist_requests, community.favorites, community.media_trash, community.profiles, community.platform_admins');
 await db.query("insert into fandom.artists (slug, name) values ('nsync', 'NSYNC') on conflict do nothing");
 for (const id of Object.values(USERS)) await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [id]);
 await db.query('insert into community.platform_admins values ($1)', [USERS.staff]);
@@ -24,7 +24,7 @@ const make = async (u: string, p: Record<string, unknown>, publish = true, verif
   return g;
 };
 await make(USERS.laura, { slug: 'bsb-spain', name: 'Backstreet Boys Spain', country: 'ES', city: 'Madrid', languages: ['es'], membershipMode: 'request', description: 'The Spanish BSB family since 1997. Meet-ups before every Spanish show.', rules: 'Be kind.\nNo ticket resale.\nSpanish or English.', links: [L('whatsapp', 'https://chat.whatsapp.com/DEMO1234'), L('instagram', 'https://instagram.com/demo_bsb_es', false)] }, true, true);
-await make(USERS.laura, { slug: 'bsb-barcelona', name: 'BSB Barcelona Crew', country: 'ES', city: 'Barcelona', languages: ['es', 'ca'], membershipMode: 'open', links: [L('telegram', 'https://t.me/+DEMOBCN')] });
+await make(USERS.laura, { slug: 'bsb-barcelona', name: 'BSB Barcelona Crew', country: 'ES', city: 'Barcelona', languages: ['es', 'ca'], membershipMode: 'open', links: [L('telegram', 'https://t.me/+DEMOBCN'), L('telegram', 'https://t.me/bsbbarcelona', false)] });
 await make(USERS.diego, { slug: 'bsb-mexico', name: 'Backstreet Army México', country: 'MX', city: 'Mexico City', languages: ['es'], membershipMode: 'invite', links: [L('facebook', 'https://facebook.com/groups/demo')] });
 await make(USERS.diego, { slug: 'bsb-usa-east', name: 'East Coast Backstreet Fans', country: 'US', city: 'New York', membershipMode: 'request', links: [L('discord', 'https://discord.gg/demo')] });
 await make(USERS.diego, { slug: 'bsb-deutschland', name: 'BSB Deutschland', country: 'DE', city: 'Berlin', languages: ['de'], membershipMode: 'directory', links: [L('website', 'https://example.org/bsb-de', false)] });

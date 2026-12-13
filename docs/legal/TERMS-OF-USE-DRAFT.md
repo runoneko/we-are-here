@@ -62,3 +62,11 @@ How we handle personal data is explained in the Privacy Policy at /privacy.
 ## Governing law and contact
 
 [Governing law and competent courts: to be defined by ONEKO OÜ.] Contact: [contact email].
+
+
+## Directory, listings and claims (added in Pass 04–05)
+- Listed communities are added by ONEKO from public information and are not endorsed by, or affiliated with, the people who run them or any artist.
+- You may ask to claim a listed community only if you genuinely run it. Claims are reviewed by ONEKO; false or misleading evidence leads to rejection and may lead to suspension of your account. ONEKO's approval of a claim does not verify the community; verification is a separate decision.
+- Images you upload (logo, banner) must be yours or used with permission, must not include official artist artwork you have no right to use, and must not contain personal data of other people. We may remove any image.
+- Meetups listed on We Are Here are organised by community administrators, not by artists or promoters, and are not official concerts.
+- Saving a community is private to you. Following a link to an external platform is your own decision; We Are Here never joins you to an external community.

@@ -15,7 +15,7 @@ let n = 0; const mk = (over: Record<string, unknown> = {}) => ({ p: { ...art, sl
 
 before(async () => {
   db = await connect(dbUrl(NAME));
-  await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
+  await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.group_artists, community.listings, community.claims, community.change_requests, community.artist_requests, community.favorites, community.media_trash, community.profiles, community.platform_admins');
   await addUsers(db, [U.owner, U.fan, U.other, U.staff]);
   await captcha(db, true);
 });

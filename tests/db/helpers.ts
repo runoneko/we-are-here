@@ -36,7 +36,7 @@ export async function addUsers(db: Q, ids: string[], profile = true) {
 }
 export async function captcha(db: Q, on: boolean) { await db.query(`update community.settings set value = $1::jsonb where key = 'captcha_required'`, [on ? 'true' : 'false']); }
 /** Issues a ticket exactly like the Edge Function does (as service_role, with a unique fake Cloudflare token hash). */
-export async function ticket(db: Q, user: string, action: 'create' | 'join' | 'report', token = randomUUID()) {
+export async function ticket(db: Q, user: string, action: 'create' | 'join' | 'report' | 'claim' | 'request' | 'artist', token = randomUUID()) {
   const { createHash } = await import('node:crypto');
   return (await call(db, null, 'community_captcha_issue', { p_user: user, p_action: action, p_token_hash: Buffer.from(createHash('sha256').update(token).digest()) }, { role: 'service_role' })) as string;
 }

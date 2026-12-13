@@ -29,7 +29,7 @@ const link = (platform: string, url: string, priv = true) => ({ platform, url, l
 
 before(async () => {
   await db.connect();
-  await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
+  await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.group_artists, community.listings, community.claims, community.change_requests, community.artist_requests, community.favorites, community.media_trash, community.profiles, community.platform_admins');
   for (const id of Object.values(U)) await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [id]);
   await db.query("update community.settings set value = 'false' where key = 'captcha_required'");   // Turnstile is tested in turnstile.test.ts
   await db.query('insert into community.platform_admins (user_id) values ($1)', [U.staff]);
@@ -176,7 +176,7 @@ test('directory filters, unlisted and suspended communities', async () => {
   assert.equal((await call(null, 'community_directory', { p_country: 'ES', p_city: 'madrid' })).total, 1);
   assert.equal((await call(null, 'community_directory', { p_country: 'ES', p_city: 'Sevilla' })).total, 0);
   assert.equal((await call(null, 'community_directory', { p_country: 'ES', p_platform: 'telegram' })).total, 0);
-  assert.equal((await call(null, 'community_directory', { p_country: 'ES', p_platform: 'whatsapp' })).total, 1);   // platform filter does not reveal the URL
+  assert.equal((await call(null, 'community_directory', { p_country: 'ES', p_platform: 'whatsapp' })).total, 0);   // since Pass 04–05 only PUBLIC links count: a private link no longer makes a community findable by platform
   await call(U.owner, 'community_update', { p_group: A.id, p: { visibility: 'unlisted' } });
   assert.equal((await call(null, 'community_directory', { p_country: 'ES' })).total, 0);
   assert.notEqual(await call(null, 'community_get', { p_slug: 'bsb-spain' }), null);

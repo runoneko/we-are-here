@@ -14,7 +14,7 @@ const U = Object.fromEntries(['owner', 'admin', 'mod', 'member', 'fan', 'staff',
 before(async () => {
   db = await connect(dbUrl(NAME));
   fixed = (await db.query(`select to_regclass('community.settings') is not null f`)).rows[0].f;
-  await db.query('truncate community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
+  await db.query('truncate community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.group_artists, community.listings, community.claims, community.change_requests, community.artist_requests, community.favorites, community.media_trash, community.profiles, community.platform_admins');
   await addUsers(db, Object.values(U));
   await db.query('insert into community.platform_admins (user_id) values ($1)', [U.staff]);
   if (fixed) await captcha(db, false);
@@ -27,10 +27,13 @@ test('F-01 function privileges: anon can run only the four public reads; helpers
   const rows = await sql(db, `select p.oid::regprocedure::text sig, p.proname, has_function_privilege('anon', p.oid, 'execute') anon,
       has_function_privilege('authenticated', p.oid, 'execute') auth, has_function_privilege('service_role', p.oid, 'execute') svc
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'community\\_%'`);
-  const anonOk = new Set(['community_artists', 'community_country_counts', 'community_directory', 'community_get', ...(fixed ? ['community_config'] : [])]);
+  const p4 = (await sql(db, `select to_regclass('community.claims') is not null as y`))[0].y;       // Pass 04–05 adds public discovery reads and service-only image functions
+  const anonOk = new Set(['community_artists', 'community_country_counts', 'community_directory', 'community_get', ...(fixed ? ['community_config'] : []),
+    ...(p4 ? ['community_search', 'community_facets', 'community_cities', 'community_artists_search', 'community_artist_page', 'community_country_page', 'community_meetups', 'community_cards'] : [])]);
   for (const r of rows) assert.equal(r.anon, anonOk.has(r.proname), `anon execute on ${r.sig}`);
-  for (const r of rows) if (r.proname !== 'community_captcha_issue') assert.ok(r.auth, `authenticated must keep ${r.sig}`);
-  if (fixed) assert.deepEqual(rows.filter((r) => r.svc).map((r) => r.proname), ['community_captcha_issue']);
+  const svcOnly = (n: string) => n === 'community_captcha_issue' || (p4 && /^community_media_(authorize|commit|remove|resolve|trash|trash_done|unreferenced)$/.test(n));
+  for (const r of rows) if (!svcOnly(r.proname)) assert.ok(r.auth, `authenticated must keep ${r.sig}`);
+  if (fixed) assert.deepEqual(rows.filter((r) => r.svc).map((r) => r.proname).sort(), rows.filter((r) => svcOnly(r.proname)).map((r) => r.proname).sort());
   const helpers = await sql(db, `select p.oid::regprocedure::text sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('community', 'fandom') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
   assert.deepEqual(helpers, [], 'helper functions in community/fandom must be unreachable by API roles');
@@ -86,10 +89,12 @@ test('F-06 a verified community that changes name, description, rules, city or l
   await fails(call(db, U.staff, 'community_review', { p_group: uuid(), p_status: 'published' }), 'NOT_FOUND');
 });
 
-test('F-06b self review by a staff member who also belongs to the community is recorded', async (t) => {
+test('F-06b self review by a staff member who also belongs to the community: recorded in 0002, REFUSED from 0003 (Pass 04–05)', async (t) => {
   if (!fixed) return t.skip('exists only after 0002');
   const g = await fresh('staff-own');
   await join(g, U.staff, 'member');
+  const has0003 = (await sql(db, `select to_regclass('community.claims') is not null as y`))[0].y;
+  if (has0003) { await assert.rejects(call(db, U.staff, 'community_review', { p_group: g.id, p_verified: true }), /SELF_REVIEW/); return; }
   await call(db, U.staff, 'community_review', { p_group: g.id, p_verified: true });
   const log = await sql(db, `select data from community.audit_log where group_id = $1 and action = 'platform_review'`, [g.id]);
   assert.equal(log[0].data.selfReview, true);

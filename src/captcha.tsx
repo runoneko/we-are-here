@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CONFIG } from './config';
 import { rpc, supabase } from './api';
-export type CaptchaAction = 'create' | 'join' | 'report';
+export type CaptchaAction = 'create' | 'join' | 'report' | 'claim' | 'request' | 'artist';
 interface TurnstileApi { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void; remove: (id: string) => void }
 declare global { interface Window { turnstile?: TurnstileApi } }
 

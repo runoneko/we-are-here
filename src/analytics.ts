@@ -16,7 +16,7 @@ let queued: string[] = [];
 const u = () => (window as unknown as { umami?: Umami }).umami;
 /** The path that is safe to send: private identifiers become placeholders. */
 export const anonymisePath = (p: string) => p.split(/[?#]/)[0]
-  .replace(/^\/community\/[^/]+/, '/community/:slug').replace(/^\/admin\/community\/[^/]+/, '/admin/community/:id');
+  .replace(/^\/communit(?:y|ies)\/[^/]+/, '/communities/:slug').replace(/^\/admin\/community\/[^/]+/, '/admin/community/:id');
 export function pageview(path: string) {
   if (!u()) { if (CONFIG.UMAMI_SRC && queued.length < 5) queued.push(path); return; }   // the script is still loading: send once it is there
   try { u()?.track((p) => ({ ...p, url: anonymisePath(path), title: 'We Are Here' })); } catch { /* analytics must never break the app */ }

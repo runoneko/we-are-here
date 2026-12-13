@@ -1,5 +1,27 @@
 # Changelog
 
+## Pass 04–05 · Visual identity, global community directory & discovery (2026-12-13)
+Nothing deployed, no migration run on any real project. `public.lights`, `concert.*`, `fandom.artists`, migrations 0001/0002 and the shared OAuth credentials are untouched. The globe and OAuth fixes of the hotfix commit are kept.
+- **Identity & navigation.** Typographic wordmark, four areas (Explore · Communities · Meetups · My Space), editorial pages, no glassmorphism; all five themes on every new screen (no hard-coded colours). Ambient globe rotation (stops on interaction, honours reduced motion).
+- **Directory** `/communities`: search (name, description, artist, accents, typo-tolerant), filters (country, city, language, platform, category, scope, access mode, verified, international, artist), sort, backend pagination, URL-synced filters, skeleton/empty/error states. Artist (`/artists/:slug`), country (`/countries/:code`) and meetups (`/meetups`) pages.
+- **Classification.** 9 categories (one primary + secondaries), 4 scopes (international communities have no country and are not counted per country), 0–5 artists per community with a moderated "artist missing" request, 10 platforms with consistent icons, link purposes.
+- **Listed vs managed.** ONEKO-listed communities (provenance, review date, never verified, no owner) and managed ones; "Claim this community" with private evidence and staff-only, concurrency-safe approval; correction/removal requests; ownership and verification stay independent.
+- **Images.** Logo and banner via the `community-media` Edge Function into a private bucket: magic-byte check, dimension limits, re-encode (strips EXIF), no SVG, replace/delete with orphan cleanup, initials fallback, never served for unpublished or suspended communities.
+- **My Space.** Overview, communities, saved, requests/claims, meetups, settings. Favorites are private; a visitor's device list is imported only after an explicit choice.
+- **Moderation.** ONEKO panel extended: claims, correction/removal requests, artist requests, duplicate suggestions (never auto-merged), images, suspension; no self-review.
+- **Database.** `20261214_0003a_platforms.sql`, `20261214_0003_directory.sql` (incremental, tested as a clean install and as an upgrade from 0002), generated rollback, updated uninstall script. 84 DB tests.
+- **Performance.** Inlined visibility predicate and dynamic search: browse at 50k went 305 ms → 22 ms. See `PERFORMANCE-REPORT.md`. Bundle +10.3 % (map library unchanged).
+- **Legal drafts** updated (claims, evidence, images, favourites, listings, meetups).
+- **Known gaps:** prerender / per-page Open Graph / sitemap not implemented; Deno runtime and hosted Supabase not tested. See `SECURITY-AUDIT-PASS04-05.md`.
+- **Changed URLs:** `/community/:slug` → `/communities/:slug` (old URL redirects); `/my-communities` → My Space.
+
+## Hotfixes on the Pass 04–05 branch (2026-12-13)
+No migrations. Nothing deployed.
+- **Globe / antimeridian.** Russia and Fiji each contain a ring whose longitude jumps from +180° to −180°; the globe drew that jump the long way round (rings around the Arctic, a band across the globe). `src/geo.ts` now cuts those rings for the fill and builds the outlines (`borders`, `hover-glow`, `sel-casing`, `sel-line`) from a separate seam-free source. The data file is untouched. Details: `docs/GLOBE-GEOMETRY.md`.
+- **Globe borders.** New theme token `border` (checked ≥1.6:1 against the empty-country fill and ≥1.5:1 against the globe background in all five themes); border width grows with zoom; hover now draws above the borders.
+- **Globe centring.** With no panel open the globe is centred in the visible area between the header and the home hint (it used to be centred on the whole canvas and could sit behind the buttons); closing a panel restores it; rotating the phone recomputes it.
+- **Sign-in redirect.** `src/authRedirect.ts`: Google and email links return to the domain the person signed in from (`https://wearehe.re` or `https://we-are-here-oneko.vercel.app`), same route, PKCE unchanged. Anything else (including localhost outside development) is refused with an explanation instead of being handed to Supabase, which would replace an unlisted address with the project's Site URL. See `PREVIEW-DEPLOYMENT.md` → "Sign-in redirects".
+
 ## Theme Engine & Artist Collections (2026-12-13) — on top of Pass 02
 No database, RPC, auth, CSP or Turnstile changes. Nothing deployed.
 - Semantic colour tokens + theme registry (`src/theme/`), generated static CSS (`npm run themes`), early `theme-init.js` (no flash, CSP-safe).

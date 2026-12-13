@@ -1,26 +1,38 @@
-import { useEffect, useState } from 'react';
-import { message, rpc, type Artist, type Community } from '../api';
+import { useEffect, useState, type ReactNode } from 'react';
+import { message, rpc, CATEGORY_LABEL, type Artist, type Community } from '../api';
+import { mediaUrl } from '../seo';
 import { countryName, countrySlug, flag } from '../countries';
 import { Panel } from './Shell';
 import { track } from '../analytics';
-import { ShieldIcon } from './Icons';
+import { PlatformIcon, ShieldIcon } from './Icons';
 
 export const MODE_LABEL: Record<string, string> = { open: 'Open', request: 'Request to join', invite: 'Invite only', directory: 'Directory only' };
-export const PLATFORM_LABEL: Record<string, string> = { whatsapp: 'WhatsApp', telegram: 'Telegram', facebook: 'Facebook', discord: 'Discord', instagram: 'Instagram', x: 'X', website: 'Website', other: 'Other' };
-export const Monogram = ({ c, size = 44 }: { c: Pick<Community, 'name' | 'slug'>; size?: number }) => {
-  let h = 0; for (const ch of c.slug) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return <span className="mono" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42, background: `linear-gradient(135deg, hsl(${h} 55% 42%), hsl(${(h + 40) % 360} 60% 30%))` }}>{Array.from(c.name)[0]?.toUpperCase()}</span>;
-};
+export const PLATFORM_LABEL: Record<string, string> = { whatsapp: 'WhatsApp', telegram: 'Telegram', facebook: 'Facebook', discord: 'Discord', instagram: 'Instagram', x: 'X', reddit: 'Reddit', tiktok: 'TikTok', youtube: 'YouTube', website: 'Website', other: 'Other' };
+export const PLATFORMS = ['whatsapp', 'facebook', 'instagram', 'telegram', 'discord', 'reddit', 'tiktok', 'youtube', 'website', 'other'];
+const initials = (name: string) => Array.from(name.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map((w) => Array.from(w)[0] || '').join('')).join('').toUpperCase() || '·';
+/** Logo uploaded by the community, or its initials on a tone derived from the name (always readable on every theme: the tone comes from theme tokens). */
+export function Logo({ c, size = 48 }: { c: Pick<Community, 'name' | 'slug'> & { media?: { logo: boolean; v: number } }; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  let h = 0; for (const ch of c.slug) h = (h * 31 + ch.charCodeAt(0)) % 5;
+  const box = { width: size, height: size, fontSize: size * 0.36 };
+  if (c.media?.logo && !failed) return <img className="logo" src={mediaUrl(c.slug, 'logo', c.media.v)} alt="" width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} style={box} />;
+  return <span className={'logo mono t' + h} aria-hidden="true" style={box}>{initials(c.name)}</span>;
+}
+export const Monogram = ({ c, size = 44 }: { c: Pick<Community, 'name' | 'slug'> & { media?: { logo: boolean; v: number } }; size?: number }) => <Logo c={c} size={size} />;
+export const memberLabel = (n: number | null) => (n === null ? null : `${n} ${n === 1 ? 'member' : 'members'} on We Are Here`);
+export const where = (c: Pick<Community, 'country' | 'city' | 'scope'>) => c.scope === 'international' || !c.country ? 'International' : [c.city, countryName(c.country)].filter(Boolean).join(', ');
 
-export function CommunityCard({ c }: { c: Community }) {
-  return <a className="card" href={'/community/' + c.slug}>
-    <Monogram c={c} />
+export function CommunityCard({ c, saved }: { c: Community; saved?: ReactNode }) {
+  const artists = (c.artists?.length ? c.artists : c.artist ? [c.artist] : []).map((a) => a.name);
+  return <div className="card-wrap"><a className="card" href={'/communities/' + c.slug}>
+    <Logo c={c} />
     <span className="card-main">
       <strong>{c.name}{c.verified && <span className="verified" title="Verified by We Are Here"><ShieldIcon /></span>}</strong>
-      <small>{[c.city, c.artist.name].filter(Boolean).join(' · ')}</small>
-      <small className="card-meta">{MODE_LABEL[c.membershipMode]} · {c.memberCount} {c.memberCount === 1 ? 'member' : 'members'}{c.platforms.length ? ' · ' + c.platforms.map((p) => PLATFORM_LABEL[p]).join(', ') : ''}</small>
+      <small>{[artists.slice(0, 2).join(' · ') + (artists.length > 2 ? ` +${artists.length - 2}` : ''), where(c)].filter(Boolean).join(' — ')}</small>
+      <small className="card-meta">{c.management === 'listed' ? 'Listed · not managed on We Are Here' : [CATEGORY_LABEL[c.category], MODE_LABEL[c.membershipMode]].join(' · ')}</small>
+      {c.platforms.length > 0 && <span className="plats" aria-label={'On ' + c.platforms.map((p) => PLATFORM_LABEL[p] || p).join(', ')}>{c.platforms.slice(0, 6).map((p) => <span key={p} title={PLATFORM_LABEL[p]}><PlatformIcon platform={p} /></span>)}</span>}
     </span>
-  </a>;
+  </a>{saved}</div>;
 }
 
 export function CountryPanel({ iso, artist, artists, count, onClose, onArtist }: {
@@ -50,6 +62,7 @@ export function CountryPanel({ iso, artist, artists, count, onClose, onArtist }:
     {data && !data.items.length && <div className="empty"><p>{city || platform ? 'No communities match these filters.' : `No ${artist ? 'communities for this artist' : 'communities'} in ${name} yet.`}</p><p className="muted">Know one? Help other fans find it.</p></div>}
     {data && data.items.length > 0 && <div className="cards">{data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div>}
     {data && data.items.length < data.total && <button className="more" onClick={() => setPage((p) => p + 1)}>Show more</button>}
+    <a className="manage" href={`/countries/${countrySlug(iso)}`}>See everything in {name}</a>
     <a className="primary" href={`/new?country=${iso}${artist ? '&artist=' + artist : ''}`}>Register a community in {name}</a>
     <p className="fine">Share: <a href={`/${artist || artists[0]?.slug || 'backstreet-boys'}/${countrySlug(iso)}`}>{location.host}/{artist || artists[0]?.slug || 'backstreet-boys'}/{countrySlug(iso)}</a></p>
   </Panel>;

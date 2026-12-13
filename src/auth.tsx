@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { configured } from './config';
 import { rpc, supabase, type Profile } from './api';
 import { authCallback, clearInvite } from './boot';
+import { authReturnUrl } from './authRedirect';
 interface SessionState {
   ready: boolean; userId: string | null; email: string | null; guest: boolean;
   profile: Profile | null | undefined;          // undefined = loading, null = signed in without a profile yet
@@ -50,8 +51,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ ready, userId, email, guest, profile, profileError, authError, refreshProfile, signOut }}>{children}</Ctx.Provider>;
 }
 export const useSession = () => { const v = useContext(Ctx); if (!v) throw Error('SessionProvider missing'); return v; };
-// The redirect carries only the path: no invitation, no filters. The invitation waits in this browser's storage.
-const back = () => location.origin + location.pathname;
+// The redirect goes back to the domain the person signed in from (wearehe.re or the Vercel domain), on the same path, and carries nothing else:
+// no invitation, no filters (the invitation waits in this browser's storage). Never localhost outside development: see authRedirect.ts.
+const back = () => authReturnUrl(location, import.meta.env.VITE_AUTH_ORIGINS, !!(import.meta.env.DEV || import.meta.env.VITE_E2E_HOOKS));
 export async function signInWithEmail(email: string) {
   const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: back(), shouldCreateUser: true } });
   if (error) throw error;

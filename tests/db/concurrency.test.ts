@@ -17,7 +17,7 @@ before(async () => {
   db = await connect(dbUrl(NAME));
   fixed = (await db.query(`select to_regclass('community.settings') is not null f`)).rows[0].f;
   pool = await Promise.all(Array.from({ length: N }, () => connect(dbUrl(NAME))));
-  await db.query('truncate community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
+  await db.query('truncate community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.group_artists, community.listings, community.claims, community.change_requests, community.artist_requests, community.favorites, community.media_trash, community.profiles, community.platform_admins');
   await addUsers(db, Object.values(U));
   await db.query('insert into community.platform_admins (user_id) values ($1)', [U.staff]);
   if (fixed) await captcha(db, false);

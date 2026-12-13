@@ -9,11 +9,14 @@ import { About, CountrySearch, Header, NotConnected, Panel } from './components/
 import { CountryPanel } from './components/Directory';
 import { CommunityView } from './components/CommunityView';
 import { CreateCommunity } from './components/Forms';
-import { MyCommunities } from './components/Mine';
+import { MySpace } from './components/Space';
+import { ArtistPage, CommunitiesPage, CountryPage } from './components/Communities';
+import { MeetupsPage } from './components/Meetups';
 import { ProfilePage } from './components/ProfilePage';
 import { Admin, Review } from './components/Admin';
 import { pageview } from './analytics';
 import { Legal } from './components/Legal';
+import { useMeta } from './seo';
 
 export function App() { return <SessionProvider><Shell /></SessionProvider>; }
 
@@ -34,7 +37,11 @@ function Shell() {
     document.title = route.name === 'globe' ? [country && countryName(country), a, 'We Are Here'].filter(Boolean).join(' · ') + (country ? '' : ' · Find your people') : document.title;
   }, [route, country, artist, artists]);
   const { userId } = useSession();
+  const home = route.name === 'globe';
+  useMeta(home ? { title: document.title, path: country ? '/countries/' + countrySlug(country) : artist ? '/' + artist : '/', description: 'A map of fan communities around the world. Find the fan clubs and groups near you, for the artists you love.' } : {});
   useEffect(() => { pageview(location.pathname); }, [loc.split('?')[0]]);
+
+  useEffect(() => { if (route.name === 'community' && route.legacy) go('/communities/' + route.slug + location.search, true); }, [route]);   // the old address keeps working, once
 
   const pickCountry = (iso: string) => { setSearch(false); go(artist ? `/${artist}/${countrySlug(iso)}` : `/?country=${countrySlug(iso)}`); };
   const closeCountry = () => go(artist ? `/${artist}` : '/');
@@ -46,7 +53,12 @@ function Shell() {
   else if (route.name === 'globe' && country) overlay = <CountryPanel iso={country} artist={artist} artists={artists} count={counts[country] || 0} onClose={closeCountry} onArtist={setArtist} />;
   else if (route.name === 'community') overlay = <CommunityView slug={route.slug} />;
   else if (route.name === 'new') overlay = <CreateCommunity artists={artists} />;
-  else if (route.name === 'mine') overlay = <MyCommunities />;
+  else if (route.name === 'mine') { go('/my-space?tab=communities', true); }
+  else if (route.name === 'space') overlay = <MySpace />;
+  else if (route.name === 'communities') overlay = <CommunitiesPage />;
+  else if (route.name === 'artist') overlay = <ArtistPage slug={route.slug} />;
+  else if (route.name === 'country') overlay = <CountryPage code={route.code} />;
+  else if (route.name === 'meetups') overlay = <MeetupsPage />;
   else if (route.name === 'profile') overlay = <ProfilePage />;
   else if (route.name === 'admin') overlay = <Admin id={route.id} />;
   else if (route.name === 'review') overlay = <Review />;
@@ -54,17 +66,18 @@ function Shell() {
   else if (about) overlay = <About onClose={() => setAbout(false)} />;
 
   const total = Object.values(counts).reduce((a, b) => a + b, 0), lit = Object.keys(counts).length;
-  return <div className={'app' + (overlay ? ' has-panel' : '')} onClick={onLinkClick}>
+  const fullPage = ['space', 'communities', 'artist', 'country', 'meetups'].includes(route.name);
+  return <div className={'app' + (overlay ? ' has-panel' : '') + (fullPage ? ' has-page' : '')} onClick={onLinkClick}>
     <Header route={route} onSearch={() => setSearch(true)} onAbout={() => { if (route.name !== 'globe' || country) go(artist ? '/' + artist : '/'); setAbout(true); }} />
-    <Globe counts={counts} selected={country} onSelect={pickCountry} panelOpen={!!overlay} />
+    <Globe counts={counts} selected={country} onSelect={pickCountry} panelOpen={!!overlay} rotate={home && !country && !about && !search} />
     {search && <CountrySearch onPick={pickCountry} onClose={() => setSearch(false)} />}
-    {route.name === 'globe' && !country && !about && <div className="hint">
+    {route.name === 'globe' && !country && !about && <section className="hint" aria-label="Explore the map">
       <p className="tag">{artist ? artists.find((a) => a.slug === artist)?.name : 'Fan communities around the world'}</p>
       <p>{total ? `${total} ${total === 1 ? 'community' : 'communities'} in ${lit} ${lit === 1 ? 'country' : 'countries'}` : 'Be the first to put your community on the map'}</p>
-      <div className="hint-actions"><button onClick={() => setSearch(true)}>Find your country</button><a href={artist ? `/new?artist=${artist}` : '/new'}>Register a community</a></div>
+      <div className="hint-actions"><a className="primary" href="/communities">Browse the directory</a><button onClick={() => setSearch(true)}>Find your country</button><a href={artist ? `/new?artist=${artist}` : '/new'}>Register a community</a></div>
       {artists.length > 1 && <label className="artist-pick">Artist<select value={artist || ''} onChange={(e) => setArtist(e.target.value || null)}><option value="">All artists</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
       {offline && <p className="error">{offline}</p>}
-    </div>}
+    </section>}
     {/* Keyed by the signed-in account: switching or signing out discards every open panel, form and list, so nothing of the previous person stays on screen. */}
     {overlay && <div key={userId || 'anon'} style={{ display: 'contents' }}>{overlay}</div>}
   </div>;

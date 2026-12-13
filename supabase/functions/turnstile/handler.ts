@@ -13,7 +13,7 @@ export interface Env {
   TURNSTILE_ALLOWED_HOSTNAMES?: string;
 }
 export interface Deps { fetch: typeof fetch; timeoutMs?: number }
-const ACTIONS = new Set(['create', 'join', 'report']);
+const ACTIONS = new Set(['create', 'join', 'report', 'claim', 'request', 'artist']);
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 const list = (v?: string) => (v || '').split(',').map((s) => s.trim()).filter(Boolean);
