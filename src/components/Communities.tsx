@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { message, rpc, CATEGORY_LABEL, SCOPE_LABEL, type Category, type Community, type Page as PageOf, type Scope } from '../api';
-import { COUNTRIES, countryFromSlug, countryName, countrySlug, flag } from '../countries';
+import { countryFromSlug, countryName, countrySlug, flag } from '../countries';
 import { useMeta } from '../seo';
 import { CommunityCard, MODE_LABEL, PLATFORMS, PLATFORM_LABEL } from './Directory';
 import { FilterIcon, SearchIcon } from './Icons';
@@ -83,7 +83,7 @@ export function DirectoryList({ fixed = {}, hide = [], empty }: { fixed?: Record
     <div className="dir-controls" role="group" aria-label="Filters">
       <div className="dir-quick">
         {show('country') && <label>Country<select value={get('country')} onChange={(e) => set({ country: e.target.value || null, city: null })}>
-          <option value="">Anywhere</option>{(facets?.countries.length ? facets.countries.map((c) => ({ code: c.code, name: countryName(c.code), n: c.n })) : COUNTRIES.map((c) => ({ ...c, n: 0 })))
+          <option value="">Anywhere</option>{(facets?.countries || []).filter((c) => c.n > 0).map((c) => ({ code: c.code, name: countryName(c.code), n: c.n }))
             .sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.code} value={c.code}>{c.name}{c.n ? ` (${c.n})` : ''}</option>)}</select></label>}
         {show('city') && country && cities.length > 0 && <label>City<select value={get('city')} onChange={(e) => set({ city: e.target.value || null })}><option value="">Any city</option>{cities.map((c) => <option key={c.city} value={c.city.toLowerCase()}>{c.city} ({c.n})</option>)}</select></label>}
         {show('artist') && <label>Artist<select value={get('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any artist</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
