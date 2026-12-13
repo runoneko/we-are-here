@@ -77,7 +77,7 @@ function DeviceSaved() {
 }
 function SavedTab({ d, reload }: { d: Space; reload: () => Promise<unknown> }) {
   const { toggle } = useSaved();
-  return <section><h2>Saved communities</h2><p className="muted">Private: nobody else can see what you save.</p>
+  return <section>
     {d.favorites.length === 0 ? <Empty title="Nothing saved yet"><p className="muted">Tap the heart on a community to keep it here.</p><a className="primary" href="/communities">Browse communities</a></Empty>
       : <div className="cards grid">{d.favorites.map((c) => <CommunityCard key={c.id} c={c} saved={<button className="save on" aria-label={'Remove from saved: ' + c.name} onClick={async () => { await toggle(c); void reload(); }}>♥</button>} />)}</div>}
     <DeviceSaved /></section>;
