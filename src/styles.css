@@ -194,29 +194,139 @@ a.primary { width: 100%; text-decoration: none; }
   z-index: 40;
   top: calc(54px + var(--safeT));
   right: 10px;
-  width: min(320px, calc(100% - 20px));
+  width: min(300px, calc(100% - 20px));
   max-height: calc(100dvh - 80px - var(--safeT));
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--line2);
-  border-radius: 18px;
-  box-shadow: 0 18px 40px var(--shadow);
-  padding: 12px;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px var(--shadow);
+  padding: 6px;
   animation: in .16s ease-out;
 }
-.theme-pop h2 { margin: 0 0 2px; font-size: 15px; }
-.theme-pop h3 { margin: 12px 4px 4px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
-.theme-pop .note { margin: 0 4px 4px; font-size: 12px; color: var(--ink2); }
-.theme-opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 10px; margin: 2px 0; text-align: left; background: none; border: 1px solid transparent; border-radius: 12px; cursor: pointer; }
-.theme-opt:hover { background: var(--tint); }
-.theme-opt[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.theme-opt .nm { display: flex; align-items: center; gap: 8px; }
-.theme-opt .tick { width: 16px; height: 16px; color: var(--accent); flex: none; }
-.theme-opt:not([aria-checked="true"]) .tick { visibility: hidden; }
-.swatches { display: flex; }
-.swatches i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line2); margin-left: -5px; }
-.swatches i:first-child { margin-left: 0; }
-.theme-pop .reset { margin-top: 10px; width: 100%; }
+
+.theme-category,
+.theme-back,
+.theme-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  margin: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.theme-category:hover,
+.theme-back:hover,
+.theme-opt:hover {
+  background: var(--tint);
+}
+
+.theme-back {
+  justify-content: flex-start;
+  font-weight: 600;
+}
+
+.theme-options {
+  padding-top: 5px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.theme-chevron {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--ink2);
+}
+
+.theme-opt {
+  font-size: 13px;
+  min-height: 44px;
+}
+
+.theme-opt[aria-pressed="true"] {
+  background: color-mix(
+    in srgb, var(--accent) 8%, transparent
+  );
+}
+
+.theme-opt .nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.theme-opt .tick {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  flex: none;
+}
+
+.theme-opt:not([aria-pressed="true"]) .tick {
+  visibility: hidden;
+}
+
+.swatches {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.swatches i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--line2);
+  margin-left: -4px;
+}
+
+.swatches i:first-child {
+  margin-left: 0;
+}
+
+.theme-screen.slide-forward {
+  animation: theme-forward .22s ease-out both;
+}
+
+.theme-screen.slide-back {
+  animation: theme-backward .22s ease-out both;
+}
+
+@keyframes theme-forward {
+  from { transform: translateX(32%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes theme-backward {
+  from { transform: translateX(-32%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-screen.slide-forward,
+  .theme-screen.slide-back {
+    animation: none;
+  }
+}
+
 /* legend of the globe */
 .legend { position: absolute; left: 14px; bottom: calc(18px + var(--safeB)); z-index: 9; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); pointer-events: none; }
 .legend .ramp { display: flex; gap: 2px; }

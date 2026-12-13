@@ -1,38 +1,192 @@
 import { useEffect, useRef, useState } from 'react';
-import { COLLECTIONS, DEFAULT_THEME, THEMES } from '../theme/registry';
+import { COLLECTIONS, THEMES } from '../theme/registry';
 import { setTheme, useTheme } from '../theme/theme';
 import { CheckIcon, PaletteIcon } from './Icons';
 
-/** Palette button (same 40 px size as the other toolbar icons) and its popover. Works for visitors and signed-in users: the choice lives in this browser only. */
+function Chevron({ back = false }: { back?: boolean }) {
+  return (
+    <svg
+      className="theme-chevron"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d={back ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
+    </svg>
+  );
+}
+
 export function ThemePicker() {
-  const [open, setOpen] = useState(false), theme = useTheme(), pop = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [collection, setCollection] = useState<string | null>(null);
+  const [returning, setReturning] = useState(false);
+
+  const theme = useTheme();
+  const pop = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+
+  const activeCollection = COLLECTIONS.find(
+    (c) => c.id === collection
+  );
+
+  const collections = COLLECTIONS.filter(
+    (c) => THEMES.some((t) => t.collection === c.id)
+  );
+
+  const palettes = THEMES.filter(
+    (t) => t.collection === collection
+  );
+
   useEffect(() => {
     if (!open) return;
-    pop.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); btn.current?.focus(); } };
-    const away = (e: MouseEvent) => { if (!pop.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false); };
-    addEventListener('keydown', key, true); addEventListener('mousedown', away);
-    return () => { removeEventListener('keydown', key, true); removeEventListener('mousedown', away); };
+
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+
+    const away = (e: MouseEvent) => {
+      if (
+        !pop.current?.contains(e.target as Node) &&
+        !btn.current?.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    addEventListener('keydown', key, true);
+    addEventListener('mousedown', away);
+
+    return () => {
+      removeEventListener('keydown', key, true);
+      removeEventListener('mousedown', away);
+    };
   }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      pop.current?.querySelector<HTMLElement>('button')?.focus({
+        preventScroll: true
+      });
+    }
+  }, [open, collection]);
+
   const move = (e: React.KeyboardEvent) => {
-    const opts = [...(pop.current?.querySelectorAll<HTMLElement>('[role="radio"]') || [])], i = opts.indexOf(document.activeElement as HTMLElement);
-    const to = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1 : -1;
-    if (to >= 0) { e.preventDefault(); opts[(to + opts.length) % opts.length].focus(); }
+    const opts = Array.from(
+      pop.current?.querySelectorAll<HTMLButtonElement>('button') || []
+    );
+
+    if (!opts.length) return;
+
+    const i = opts.indexOf(
+      document.activeElement as HTMLButtonElement
+    );
+
+    let next: number;
+
+    switch (e.key) {
+      case 'ArrowDown': next = i + 1; break;
+      case 'ArrowUp': next = i - 1; break;
+      case 'Home': next = 0; break;
+      case 'End': next = opts.length - 1; break;
+      default: return;
+    }
+
+    e.preventDefault();
+    opts[(next + opts.length) % opts.length]?.focus();
   };
+
   return <>
-    <button ref={btn} className="ib" onClick={() => setOpen((o) => !o)} aria-label="Current vibe" title="Current vibe" aria-haspopup="dialog" aria-expanded={open}><PaletteIcon /></button>
-    {open && <div className="theme-pop" ref={pop} role="dialog" aria-label="Current vibe" onKeyDown={move}>
-      <h2>Current vibe</h2>
-      <div role="radiogroup" aria-label="Current vibe">
-        {COLLECTIONS.map((c) => <section key={c.id}>
-          <h3>{c.name}</h3>{c.note && <p className="note">{c.note}</p>}
-          {THEMES.filter((t) => t.collection === c.id).map((t) => <button key={t.id} role="radio" aria-checked={t.id === theme.id} tabIndex={t.id === theme.id ? 0 : -1} className="theme-opt" onClick={() => setTheme(t.id)}>
-            <span className="nm"><span className="tick"><CheckIcon /></span><span>{t.name}</span></span>
-            <span className="swatches" aria-hidden="true">{t.swatches.map((c2, i) => <i key={i} style={{ background: c2 }} />)}</span>
-          </button>)}
-        </section>)}
+    <button
+      ref={btn}
+      className="ib"
+      onClick={() => {
+        if (!open) {
+          setCollection(null);
+          setReturning(false);
+        }
+        setOpen((o) => !o);
+      }}
+      aria-label="Current vibe"
+      title="Current vibe"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+    >
+      <PaletteIcon />
+    </button>
+
+    {open && (
+      <div
+        className="theme-pop"
+        ref={pop}
+        role="dialog"
+        aria-label="Current vibe"
+        onKeyDown={move}
+      >
+        {!activeCollection ? (
+          <div
+            className={'theme-screen' + (returning ? ' slide-back' : '')}
+          >
+            {collections.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="theme-category"
+                onClick={() => {
+                  setReturning(false);
+                  setCollection(c.id);
+                }}
+              >
+                <span>{c.name}</span>
+                <Chevron />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="theme-screen slide-forward" key={collection}>
+            <button
+              type="button"
+              className="theme-back"
+              onClick={() => {
+                setReturning(true);
+                setCollection(null);
+              }}
+            >
+              <Chevron back />
+              <span>{activeCollection.name}</span>
+            </button>
+
+            <div className="theme-options">
+              {palettes.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={t.id === theme.id}
+                  className="theme-opt"
+                  onClick={() => setTheme(t.id)}
+                >
+                  <span className="nm">
+                    <span className="tick">
+                      <CheckIcon />
+                    </span>
+                    <span>
+                      {t.id === 'original' ? 'Original' : t.name}
+                    </span>
+                  </span>
+
+                  <span className="swatches" aria-hidden="true">
+                    {t.swatches.map((color, i) => (
+                      <i key={i} style={{ background: color }} />
+                    ))}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-      <button className="reset" disabled={theme.id === DEFAULT_THEME} onClick={() => setTheme(DEFAULT_THEME)}>Restore We Are Here Original</button>
-    </div>}
+    )}
   </>;
 }
