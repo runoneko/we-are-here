@@ -124,6 +124,7 @@ function Shell() {
 
   const pickCountry = (iso: string) => {
     setSearch(false);
+    setAbout(false);
 
     go(
       artist
@@ -166,6 +167,7 @@ function Shell() {
   } else if (route.name === 'globe' && country) {
     overlay = (
       <CountryPanel
+        key={`${country}:${artist || ''}`}
         iso={country}
         artist={artist}
         artists={artists}
@@ -241,7 +243,23 @@ function Shell() {
       <Globe
         counts={counts}
         selected={country}
-        onSelect={pickCountry}
+        onSelect={(iso) => {
+          if (home || route.name === 'community') {
+            pickCountry(iso);
+          }
+        }}
+        onEmptyClick={() => {
+          if (!home && route.name !== 'community') return;
+
+          setSearch(false);
+          setAbout(false);
+
+          if (route.name === 'community') {
+            go('/');
+          } else if (country) {
+            closeCountry();
+          }
+        }}
         panelOpen={!!overlay}
         rotate={home && !country && !about && !search}
       />

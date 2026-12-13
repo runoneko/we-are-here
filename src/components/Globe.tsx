@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Map as MLMap } from 'maplibre-gl';
+import type { Map as MLMap, MapMouseEvent } from 'maplibre-gl';
 import { feature } from 'topojson-client';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { CENT, countryName } from '../countries';
@@ -16,14 +16,16 @@ function landFill() {
     ['>', ['coalesce', ['feature-state', 'n'], 0], 0], ['interpolate', ['linear'], ['ln', ['+', 1, ['feature-state', 'n']]], 0, token('density1'), 1.5, token('density2'), 3.5, token('density3')],
     token('land')] as never;
 }
-export function Globe({ counts, selected, onSelect, panelOpen, rotate = false }: {
-  counts: Record<string, number>; selected: string | null; onSelect: (iso: string) => void; panelOpen: boolean; rotate?: boolean;
+export function Globe({ counts, selected, onSelect, onEmptyClick, panelOpen, rotate = false }: {
+  counts: Record<string, number>; selected: string | null; onSelect: (iso: string) => void; panelOpen: boolean; rotate?: boolean; onEmptyClick?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<MLMap | null>(null), ready = useRef(false);
   const hover = useRef<string | null>(null), last = useRef<Record<string, number>>({});
   const [tip, setTip] = useState<{ x: number; y: number; iso: string } | null>(null), [failed, setFailed] = useState(false);
   const rethemeRef = useRef<() => void>(() => {}), touched = useRef(false);
   const select = useRef(onSelect); select.current = onSelect;
+  const emptyClick = useRef(onEmptyClick);
+  emptyClick.current = onEmptyClick;
   const latest = useRef({ counts, selected, panel: panelOpen }); latest.current = { counts, selected, panel: panelOpen };   // the map loads after the first render
 
   useEffect(() => {
@@ -65,9 +67,67 @@ export function Globe({ counts, selected, onSelect, panelOpen, rotate = false }:
           if (iso) flag(iso, { hover: true });
           m.getCanvas().style.cursor = iso ? 'pointer' : '';
         };
-        m.on('mousemove', 'land', (e) => { const iso = String(e.features?.[0]?.properties?.iso || ''); at(iso || null); setTip(iso ? { x: e.point.x, y: e.point.y, iso } : null); });
-        m.on('mouseleave', 'land', () => { at(null); setTip(null); });
-        m.on('click', 'land', (e) => { const iso = String(e.features?.[0]?.properties?.iso || ''); if (iso) select.current(iso); });
+        // Reject hits outside the visible globe.
+        const countryAt = (point: MapMouseEvent['point']): string | null => {
+          if (!ready.current) return null;
+
+          const transform = (m as unknown as {
+            transform?: {
+              isPointOnMapSurface?: (p: MapMouseEvent['point']) => boolean
+            }
+          }).transform;
+
+          if (transform?.isPointOnMapSurface) {
+            if (!transform.isPointOnMapSurface(point)) return null;
+          } else {
+            const projected = m.project(m.unproject(point));
+            const distance = Math.hypot(
+              projected.x - point.x,
+              projected.y - point.y
+            );
+            if (!Number.isFinite(distance) || distance > 2) return null;
+          }
+
+          const hit = m.queryRenderedFeatures(point, {
+            layers: ['land']
+          })[0];
+
+          return hit?.properties?.iso
+            ? String(hit.properties.iso)
+            : null;
+        };
+
+        const clearHover = () => {
+          at(null);
+          setTip(null);
+        };
+
+        m.on('mousemove', (e) => {
+          const iso = countryAt(e.point);
+          at(iso);
+          setTip(iso ? {
+            x: e.point.x,
+            y: e.point.y,
+            iso
+          } : null);
+        });
+
+        m.getCanvas().addEventListener('mouseleave', clearHover);
+        m.on('dragstart', clearHover);
+        m.on('zoomstart', clearHover);
+
+        m.on('click', (e) => {
+          if (!ready.current) return;
+
+          const iso = countryAt(e.point);
+          clearHover();
+
+          if (iso) {
+            select.current(iso);
+          } else {
+            emptyClick.current?.();
+          }
+        });
       } catch { if (live) setFailed(true); }
     })();
     return () => { live = false; map.current?.remove(); map.current = null; ready.current = false; };
