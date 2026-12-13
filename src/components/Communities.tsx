@@ -83,13 +83,13 @@ export function DirectoryList({ fixed = {}, hide = [], empty }: { fixed?: Record
     <div className="dir-controls" role="group" aria-label="Filters">
       <div className="dir-quick">
         {show('country') && <label>Country<select value={get('country')} onChange={(e) => set({ country: e.target.value || null, city: null })}>
-          <option value="">Anywhere</option>{(facets?.countries || []).filter((c) => c.n > 0).map((c) => ({ code: c.code, name: countryName(c.code), n: c.n }))
+          <option value="">Any</option>{(facets?.countries || []).filter((c) => c.n > 0).map((c) => ({ code: c.code, name: countryName(c.code), n: c.n }))
             .sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.code} value={c.code}>{c.name}{c.n ? ` (${c.n})` : ''}</option>)}</select></label>}
-        {show('city') && country && cities.length > 0 && <label>City<select value={get('city')} onChange={(e) => set({ city: e.target.value || null })}><option value="">Any city</option>{cities.map((c) => <option key={c.city} value={c.city.toLowerCase()}>{c.city} ({c.n})</option>)}</select></label>}
-        {show('artist') && <label>Artist<select value={get('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any artist</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
-        {show('language') && <label>Language<select value={get('language')} onChange={(e) => set({ language: e.target.value || null })}><option value="">Any language</option>{(facets?.languages || []).map((l) => <option key={l.code} value={l.code}>{langName(l.code)} ({l.n})</option>)}</select></label>}
+        {show('city') && country && cities.length > 0 && <label>City<select value={get('city')} onChange={(e) => set({ city: e.target.value || null })}><option value="">Any</option>{cities.map((c) => <option key={c.city} value={c.city.toLowerCase()}>{c.city} ({c.n})</option>)}</select></label>}
+        {show('artist') && <label>Artist<select value={get('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
+        {show('language') && <label>Language<select value={get('language')} onChange={(e) => set({ language: e.target.value || null })}><option value="">Any</option>{(facets?.languages || []).map((l) => <option key={l.code} value={l.code}>{langName(l.code)} ({l.n})</option>)}</select></label>}
         {show('platform') && <label>Platform<select value={get('platform')} onChange={(e) => set({ platform: e.target.value || null })} aria-describedby={filterId + '-platform-note'}>
-          <option value="">Any platform</option>{PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></label>}
+          <option value="">Any</option>{PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></label>}
         <button type="button" className="filter-toggle" aria-expanded={open} aria-controls={filterId} onClick={() => setOpen((o) => !o)}>
           <FilterIcon /> More filters{advancedCount > 0 && <b className="count-dot">{advancedCount}</b>}
         </button>

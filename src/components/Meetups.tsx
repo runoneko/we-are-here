@@ -43,16 +43,16 @@ export function MeetupsPage() {
     actions={<a className="ghost" href="/communities">Find a community to organise one</a>}>
     <div className="meet-filters" role="group" aria-label="Filters">
       <div className="meet-quick">
-        <label>Artist<select value={g('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any artist</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>
-        <label>Country<select value={g('country').toUpperCase()} onChange={(e) => set({ country: e.target.value || null })}><option value="">Anywhere</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}</select></label>
-        <label>City<input value={g('city')} maxLength={80} onChange={(e) => set({ city: e.target.value.toLowerCase() || null })} placeholder="Any city" /></label>
-        <label>Where<select value={g('format')} onChange={(e) => set({ format: e.target.value || null })}><option value="">Any format</option><option value="in_person">In person</option><option value="online">Online</option></select></label>
+        <label>Artist<select value={g('artist')} onChange={(e) => set({ artist: e.target.value || null })}><option value="">Any</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>
+        <label>Country<select value={g('country').toUpperCase()} onChange={(e) => set({ country: e.target.value || null })}><option value="">Any</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}</select></label>
+        <label>City<input value={g('city')} maxLength={80} onChange={(e) => set({ city: e.target.value.toLowerCase() || null })} placeholder="Any" /></label>
+        <label>Where<select value={g('format')} onChange={(e) => set({ format: e.target.value || null })}><option value="">Any</option><option value="in_person">In person</option><option value="online">Online</option></select></label>
         <button type="button" className="filter-toggle" aria-expanded={more} aria-controls="meet-advanced" onClick={() => setMore((v) => !v)}><FilterIcon />More filters{advancedCount > 0 && <span className="count-dot">{advancedCount}</span>}</button>
       </div>
       <div className="meet-advanced" id="meet-advanced" hidden={!more}>
         <label>From<input type="date" value={g('from')} onChange={(e) => set({ from: e.target.value || null })} /></label>
         <label>Until<input type="date" value={g('to')} onChange={(e) => set({ to: e.target.value || null })} /></label>
-        <label>Kind<select value={g('kind')} onChange={(e) => set({ kind: e.target.value || null })}><option value="">Any kind</option>{(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
+        <label>Kind<select value={g('kind')} onChange={(e) => set({ kind: e.target.value || null })}><option value="">Any</option>{(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
       </div>
       {active > 0 && <div className="meet-active"><span>{active} active {active === 1 ? 'filter' : 'filters'}</span><button type="button" className="link" onClick={() => set({ artist: null, country: null, city: null, from: null, to: null, format: null, kind: null, group: null })}>Clear filters</button></div>}
     </div>

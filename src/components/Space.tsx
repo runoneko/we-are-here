@@ -38,7 +38,10 @@ export function MySpace() {
         <a href="/my-space?tab=requests"><b>{d.requests.filter((r) => r.status === 'pending').length + d.claims.filter((c) => c.status === 'pending').length}</b><span>pending</span></a>
         <a href="/my-space?tab=meetups"><b>{d.meetups.length}</b><span>meetups soon</span></a></div>
       {admin.some((a) => a.pendingRequests) && <div className="box warn"><strong>Needs you:</strong> {admin.filter((a) => a.pendingRequests).map((a) => <a key={a.id} href={'/admin/community/' + a.id}>{a.name} ({a.pendingRequests})</a>).reduce<React.ReactNode[]>((acc, x, i) => (i ? [...acc, ', ', x] : [x]), [])}</div>}
-      {d.memberships.length === 0 && d.favorites.length === 0 && <Empty title="Nothing here yet"><p className="muted">Find a community, or register your own.</p><div className="btns"><a className="primary" href="/communities">Browse communities</a><a className="ghost" href="/new">Register one</a></div></Empty>}
+      {d.memberships.length === 0 && d.favorites.length === 0 && <Empty title="Nothing here yet"><p className="muted">Find a community, or register your own.</p><div className="empty-actions" style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, width: 'min(260px, 100%)', margin: '18px auto 0' }}>
+        <a className="primary" href="/communities" style={{ width: '100%', minHeight: 46, margin: 0, padding: '8px 16px', borderRadius: 999, fontSize: 15, fontWeight: 600, lineHeight: 1.25, textAlign: 'center' }}>Browse communities</a>
+        <a className="ghost" href="/new" style={{ width: '100%', minHeight: 46, margin: 0, padding: '8px 16px', borderRadius: 999, fontSize: 15, fontWeight: 600, lineHeight: 1.25, textAlign: 'center' }}>Register one</a>
+      </div></Empty>}
       {d.meetups.length > 0 && <section><h2>Coming up</h2><ul className="meetups">{d.meetups.slice(0, 3).map((e) => <MeetupRow key={e.id} e={e} />)}</ul></section>}
       <DeviceSaved />
     </>}

@@ -54,9 +54,9 @@ export function CountryPanel({ iso, artist, artists, count, onClose, onArtist }:
   return <Panel title={<><span className="flag" aria-hidden="true">{flag(iso)}</span> {name}</>} onClose={onClose}>
     <p className="count">{count ? `${count} ${count === 1 ? 'community' : 'communities'}` : 'No communities yet'}{artist ? ` · ${artists.find((a) => a.slug === artist)?.name || ''}` : ''}</p>
     <div className="filters" role="group" aria-label="Filters">
-      <label>Artist<select value={artist || ''} onChange={(e) => onArtist(e.target.value || null)}><option value="">All artists</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>
-      <label>City<select value={city} onChange={(e) => { setCity(e.target.value); setPage(0); }}><option value="">All cities</option>{(data?.cities || []).sort().map((c) => <option key={c}>{c}</option>)}</select></label>
-      <label>Platform<select value={platform} onChange={(e) => { setPlatform(e.target.value); setPage(0); }}><option value="">Any platform</option>{Object.entries(PLATFORM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Artist<select value={artist || ''} onChange={(e) => onArtist(e.target.value || null)}><option value="">Any</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>
+      <label>City<select value={city} onChange={(e) => { setCity(e.target.value); setPage(0); }}><option value="">Any</option>{(data?.cities || []).sort().map((c) => <option key={c}>{c}</option>)}</select></label>
+      <label>Platform<select value={platform} onChange={(e) => { setPlatform(e.target.value); setPage(0); }}><option value="">Any</option>{Object.entries(PLATFORM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
     {!data && !error && <p className="muted">Loading communities…</p>}

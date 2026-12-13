@@ -304,7 +304,7 @@ function Shell() {
                   setArtist(e.target.value || null)
                 }
               >
-                <option value="">All artists</option>
+                <option value="">Any</option>
 
                 {artists.map((a) => (
                   <option key={a.slug} value={a.slug}>
