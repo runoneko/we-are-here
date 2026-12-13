@@ -20,10 +20,10 @@ export function ThemePicker() {
     if (to >= 0) { e.preventDefault(); opts[(to + opts.length) % opts.length].focus(); }
   };
   return <>
-    <button ref={btn} className="ib" onClick={() => setOpen((o) => !o)} aria-label="Colour theme" title="Colour theme" aria-haspopup="dialog" aria-expanded={open}><PaletteIcon /></button>
-    {open && <div className="theme-pop" ref={pop} role="dialog" aria-label="Colour theme" onKeyDown={move}>
-      <h2>Colour theme</h2>
-      <div role="radiogroup" aria-label="Colour theme">
+    <button ref={btn} className="ib" onClick={() => setOpen((o) => !o)} aria-label="Current vibe" title="Current vibe" aria-haspopup="dialog" aria-expanded={open}><PaletteIcon /></button>
+    {open && <div className="theme-pop" ref={pop} role="dialog" aria-label="Current vibe" onKeyDown={move}>
+      <h2>Current vibe</h2>
+      <div role="radiogroup" aria-label="Current vibe">
         {COLLECTIONS.map((c) => <section key={c.id}>
           <h3>{c.name}</h3>{c.note && <p className="note">{c.note}</p>}
           {THEMES.filter((t) => t.collection === c.id).map((t) => <button key={t.id} role="radio" aria-checked={t.id === theme.id} tabIndex={t.id === theme.id ? 0 : -1} className="theme-opt" onClick={() => setTheme(t.id)}>
