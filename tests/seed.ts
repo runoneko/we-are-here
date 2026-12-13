@@ -11,14 +11,15 @@ async function call(user: string, fn: string, args: Record<string, unknown>) {
   await db.query('commit'); return r.rows[0].r;
 }
 await db.connect();
-await db.query('truncate community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
+await db.query("update community.settings set value = 'false'::jsonb where key = 'captcha_required'");   // seeding goes through the same functions; the e2e switches the check back on
+await db.query('truncate community.captcha_tickets, community.audit_log, community.reports, community.events, community.links, community.invites, community.join_requests, community.members, community.groups, community.profiles, community.platform_admins');
 await db.query("insert into fandom.artists (slug, name) values ('nsync', 'NSYNC') on conflict do nothing");
 for (const id of Object.values(USERS)) await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [id]);
 await db.query('insert into community.platform_admins values ($1)', [USERS.staff]);
 for (const [n, id] of Object.entries(USERS)) if (n !== 'fan') await call(id, 'community_profile_save', { p_display_name: n[0].toUpperCase() + n.slice(1), p_adult: true });
 const L = (platform: string, url: string, priv = true) => ({ platform, url, label: '', private: priv });
 const make = async (u: string, p: Record<string, unknown>, publish = true, verify = false) => {
-  const g = await call(u, 'community_create', { p: { artist: 'backstreet-boys', languages: ['en'], ...p } });
+  const g = await call(u, 'community_create', { p: { artist: 'backstreet-boys', languages: ['en'], ...p }, p_ticket: null });
   if (publish) await call(USERS.staff, 'community_review', { p_group: g.id, p_status: 'published', p_verified: verify });
   return g;
 };

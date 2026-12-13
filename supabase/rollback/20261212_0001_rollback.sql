@@ -1,9 +1,7 @@
--- Removes everything created by 20261212_0001_fandom_community.sql. Destroys all We Are Here data. Branch/test use only.
-do $$ declare f text; begin
-  for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and p.proname like 'community\_%' loop
-    execute 'drop function ' || f;
-  end loop;
+-- SUPERSEDED. The original script of this name ran "drop schema fandom cascade", which destroys the shared artist catalogue
+-- (fandom.artists) and anything of other apps that references it. It has been replaced on purpose.
+--   Remove the whole app safely:  supabase/rollback/we-are-here-uninstall.sql
+--   Undo only pass 02:            supabase/rollback/20261213_0002_rollback.sql
+do $$ begin
+  raise exception 'This rollback was retired because it dropped the shared fandom schema. Use supabase/rollback/we-are-here-uninstall.sql (it keeps fandom.artists) or 20261213_0002_rollback.sql.';
 end $$;
-drop schema if exists community cascade;
-drop schema if exists fandom cascade;   -- only if no other app references fandom.artists yet

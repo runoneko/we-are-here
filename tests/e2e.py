@@ -6,12 +6,16 @@ def session(uid,email):
     tok='.'.join([b64({'alg':'HS256','typ':'JWT'}),b64({'sub':uid,'email':email,'role':'authenticated','aud':'authenticated','exp':1830000000,'is_anonymous':False}),'sig'])
     return json.dumps({'access_token':tok,'token_type':'bearer','expires_in':3600,'expires_at':1830000000,'refresh_token':'r','user':{'id':uid,'email':email,'aud':'authenticated','role':'authenticated','app_metadata':{},'user_metadata':{},'is_anonymous':False}})
 BASE='http://127.0.0.1:4300'
+# stands in for Umami's script: records exactly what the app would send, with the page's FULL url as the payload default (worst case)
+UMAMI_STUB="window.__um=[];window.umami={track:function(a,b){var d={url:location.pathname+location.search+location.hash,title:document.title};window.__um.push(typeof a==='function'?a(d):{name:a,data:b})}};" 
 ERRS=[]
 def page(p,who=None,w=1280,h=860):
     ctx=p.new_context(viewport={'width':w,'height':h},is_mobile=w<760,has_touch=w<760)
     if who: ctx.add_init_script(f"localStorage.setItem('wah_session', {json.dumps(session(U[who], who+'@example.test'))})")
+    ctx.route('https://cloud.umami.is/**', lambda r: r.fulfill(status=200, content_type='text/javascript', body=UMAMI_STUB))
     pg=ctx.new_page(); pg.on('pageerror',lambda e: ERRS.append(who and who+': '+str(e)[:150] or str(e)[:150]))
     pg.on('console',lambda m: ERRS.append('console: '+m.text[:150]) if m.type=='error' and 'favicon' not in m.text and 'Failed to load resource' not in m.text else None)
+    pg.on('console',lambda m: ERRS.append('CSP: '+m.text[:200]) if 'Content Security Policy' in m.text else None)
     pg.on('dialog',lambda d: d.accept())
     return ctx,pg
 def ok(label,cond,extra=''): print(('PASS ' if cond else 'FAIL ')+label+(' · '+str(extra) if extra else '')); return cond
@@ -90,7 +94,7 @@ with sync_playwright() as p:
     # 7 invite flow
     ctx,pg=new('diego'); pg.goto(BASE+'/community/bsb-mexico'); pg.wait_for_timeout(1500); pg.locator('a:has-text("Manage community")').click(); pg.wait_for_timeout(1500)
     pg.locator('summary:has-text("Invitations")').click(); pg.get_by_role('button',name='Create invitation link').click(); pg.wait_for_timeout(1500)
-    link=pg.locator('input[aria-label="Invitation link"]').input_value(); ok('invite link created', '/community/bsb-mexico?invite=' in link); ctx.close()
+    link=pg.locator('input[aria-label="Invitation link"]').input_value(); ok('invite link created', '/community/bsb-mexico#invite=' in link); ctx.close()
     ctx,pg=new('fan'); pg.goto(BASE+'/community/bsb-mexico'); pg.wait_for_timeout(1500); ok('invite-only without token', 'Invite only' in pg.locator('.panel').inner_text())
     pg.goto(link.replace('http://127.0.0.1:4300',BASE)); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Accept invitation').click(); pg.wait_for_timeout(1500)
     ok('joined by invitation', 'You are a member' in pg.locator('.panel').inner_text()); ctx.close()

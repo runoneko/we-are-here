@@ -74,7 +74,7 @@ Copied (the apps stay independent):
 
 ## 5. Routes
 
-`/` · `/:artist` · `/:artist/:country` (for example `/backstreet-boys/spain`) · `/?country=spain` (all artists) · `/community/:slug` (`?invite=TOKEN`) · `/new` · `/my-communities` · `/profile` (= `/settings`) · `/admin/community/:id` · `/admin/review`.
+`/` · `/:artist` · `/:artist/:country` (for example `/backstreet-boys/spain`) · `/?country=spain` (all artists) · `/community/:slug` (invitations arrive as `#invite=TOKEN`; the app removes the token from the address bar at once) · `/privacy` · `/terms` · `/new` · `/my-communities` · `/profile` (= `/settings`) · `/admin/community/:id` · `/admin/review`.
 
 Reserved first segments (also refused by the database as slugs): `community, communities, my-communities, profile, settings, admin, new, register, search, about, privacy, terms, api, auth, login, logout, signin, signup, help, support, assets, static, www, app, artists, artist, country, countries`. A community slug can also never equal an artist slug.
 
@@ -180,52 +180,38 @@ All have foreign keys, `on delete cascade` from `auth.users` for personal rows, 
 - **Account deletion:** `community_delete_me` leaves every group and passes ownership to the highest-ranked remaining member, or archives the group if nobody is left. Deleting the `auth.users` row cascades over everything personal.
 - **Cross-community isolation:** the role is always looked up for that exact group (tested).
 
-## 8. Tests run (actual results)
+## 8. Tests
 
-- **`npm run test:db`:** 15/15 against Postgres 16 with the migration, as the real `anon` and `authenticated` roles. It covers:
-  - table lockdown;
-  - the 18+ and profile gates;
-  - slug, reserved-word and unsafe-URL rules;
-  - rate limits;
-  - publish and verify by Oneko only;
-  - private-link secrecy;
-  - the request lifecycle and duplicates;
-  - the role hierarchy;
-  - cross-community isolation;
-  - invite, open and directory-only modes;
-  - the cool-down;
-  - filters, unlisted and suspended communities;
-  - reports;
-  - transfer and account deletion;
-  - the audit log, with no emails or tokens.
-- **`npm test`:** 3/3 unit tests.
-- **`npm run typecheck` and `npm run build`:** OK.
-- **Browser E2E** (Chromium, real WebGL, the app → test gateway → Postgres): 39/39 checks and no console errors.
-  - Globe, counts, country search by keyboard and the three filters.
-  - Escape, Back and Forward; reserved, unknown and hidden routes.
-  - A visitor cannot see private links.
-  - Profile with 18+, then a request with a message.
-  - The owner approves; the member sees the private link; the member leaves.
-  - An unsafe link is blocked in the form.
-  - Registration in review, invisible to visitors, then published by Oneko; a non-Oneko user is refused.
-  - Invitation created and accepted.
-  - Mobile at 390 px with no horizontal overflow.
-- **Globe:** hovering over a country on desktop shows its tooltip; clicking or tapping on it (desktop and 390 px phone) opens the correct country.
+Pass 02 results are in `docs/test-results-pass02.txt` (written by `tests/run_all.sh`). Summary:
 
-**Not tested:**
+| Suite | Command | What it is |
+|---|---|---|
+| Unit | `npm test` | 3 tests. |
+| Database | `npm run test:db` | **62 tests** on real Postgres 16 with both migrations: permissions (15), pass-02 regressions (17), concurrency (8), Turnstile (15, real handler + simulated Cloudflare/Auth), migration upgrade / rollback / uninstall (7). Needs `WAH_PG` (default `postgres://postgres@localhost:5499/postgres?host=/tmp`). |
+| Evidence | `npm run db:evidence` | The pass-02 tests against 0001 only: they fail where the findings are real (`docs/audit-evidence-base.txt`). |
+| Browser | `tests/e2e_env.sh`, then `python3 tests/e2e.py`, `e2e_globe.py`, `e2e_security.py`, `a11y.py` | Chromium under the real CSP; 39 + globe + 44 checks, axe-core WCAG 2.2 A/AA. |
 
-- real Supabase Auth (email link, Google) and real PostgREST;
-- Safari/iOS (WebKit is not available in this environment);
-- large data volumes.
+Simulated, not real: Supabase Auth and PostgREST (`tests/gateway.ts`), Cloudflare, Umami. **Supabase Auth itself was not tested.** Not tested: Safari/WebKit, the Deno Edge runtime, real Cloudflare. Details: `SECURITY-AUDIT.md`.
+
+## Themes
+See `docs/THEMES.md` (registry, adding collections, accessibility). Screenshots of the five themes: `docs/screenshots/themes/`.
+
+## Security hardening (Pass 02)
+- Read `SECURITY-AUDIT.md` (findings, fixes, residual risks), `CHANGELOG.md` and `PREVIEW-DEPLOYMENT.md`.
+- Apply `20261212_0001` then `20261213_0002` (incremental; never edit 0001). Rollbacks live in `supabase/rollback/`; the old 0001 rollback is retired because it dropped the shared `fandom` schema.
+- Turnstile: Edge Function `supabase/functions/turnstile`; env vars in `.env.example`. Set `community.settings` `captcha_required` to `false` only for local work.
+- Legal drafts: `src/legal/content.ts` is the single source for `/privacy`, `/terms` and `docs/legal/*.md` (`npm run legal`). They contain `[bracketed]` items ONEKO OÜ must complete; they are drafts, not legal advice.
 
 ## 9. Deployment
 
-1. **Supabase branch** (Pro): create a branch of the ONEKO project and run the migration in its SQL editor. Add yourself: `insert into community.platform_admins (user_id) values ('<your auth user id>');`. Optionally add more artists in `fandom.artists`.
+See `PREVIEW-DEPLOYMENT.md` for the full pass-02 sequence (both migrations, Turnstile keys, Edge Function, CSP check). Short version:
+
+1. **Supabase branch** (Pro): create a branch of the ONEKO project and run both migrations in its SQL editor. Add yourself: `insert into community.platform_admins (user_id) values ('<your auth user id>');`. Optionally add more artists in `fandom.artists`.
 2. **Auth:** add `https://wearehe.re/**` and the Vercel preview URL to **Auth → URL configuration → Redirect URLs**. Email links and Google use the existing providers.
 3. **Vercel:** create a new project from this repo with framework Vite, build command `npm run build` and output `dist`. Set the env vars below for Preview only. Test with a test account.
 4. **Production:** when approved, run the migration on the main project (it creates new objects only and touches nothing existing), set the Production env vars and add the `wearehe.re` domain.
 
-**Rollback:** in Vercel, Promote the previous deployment. Database: run the rollback file. This deletes all We Are Here data, so only do it before launch or after an export.
+**Rollback:** in Vercel, Promote the previous deployment. Database: `supabase/rollback/20261213_0002_rollback.sql` (keeps data) or `we-are-here-uninstall.sql` (guarded; never touches `fandom.artists`).
 
 ### Environment variables (all public; they ship in the browser)
 
@@ -234,6 +220,7 @@ All have foreign keys, `on delete cascade` from `auth.users` for personal rows, 
 | `VITE_SUPABASE_URL` | yes | Project or branch URL. |
 | `VITE_SUPABASE_ANON_KEY` | yes | Anon key only; never a service-role key. |
 | `VITE_UMAMI_SRC`, `VITE_UMAMI_WEBSITE_ID` | no | Same Umami setup as Millennium Lights; a separate website id is recommended. |
+| `VITE_TURNSTILE_SITE_KEY` | yes while Turnstile is on | Public site key. The secret lives only in the Edge Function. |
 | `VITE_GOOGLE_SIGNIN` | no | `off` hides the Google button. |
 
 ## 10. Known limitations and next steps
@@ -241,9 +228,9 @@ All have foreign keys, `on delete cascade` from `auth.users` for personal rows, 
 - **Logos:** monograms only. No image upload yet: it needs a moderated storage bucket.
 - **Notifications:** admins see pending requests in the app (with a count in My communities). There are no email notifications.
 - **Shared sign-in across ONEKO domains:** not implemented; it needs an auth domain decision.
-- **Map anti-bot:** the map has no Turnstile on create or join; there are rate limits, review and reports. Add Turnstile before a big launch.
 - **Directory search:** works by country and city only; there is no free-text search across communities.
 - **Moderation:** no moderation of display names (they are visible only to community admins).
 - **Translations:** English UI only; country and language names follow the browser's language data.
 - **Bundle:** main bundle 150 kB gzipped (React + supabase-js) and a lazy globe chunk of 284 kB gzipped (MapLibre). Splitting the admin screens into lazy chunks is a possible optimisation.
-- **Legal pages:** `/privacy` and `/terms` are linked but not written: they need legal text for an 18+ community directory.
+- **Legal pages:** `/privacy` and `/terms` are drafts with bracketed gaps for ONEKO OÜ (see `docs/legal/`).
+- **Residual risks:** listed in `SECURITY-AUDIT.md` (no bans, event URL hosts, slug oracle, audit-log retention not scheduled).

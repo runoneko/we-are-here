@@ -1,0 +1,190 @@
+# Pass 02 test run · 2026-12-13 05:17:20 UTC · v22.23.5 · psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+
+## typecheck
+OK
+
+## npm test (unit)
+ok 1 - routes: artists are dynamic, system routes are reserved
+ok 2 - countries: slugs round-trip, flags, search
+ok 3 - links: same rules as the database allow-list
+# tests 3
+# pass 3
+# fail 0
+
+## npm run test:db  (REAL Postgres 16: both migrations, real roles anon/authenticated/service_role; Cloudflare+Auth SIMULATED in turnstile.test.ts)
+ok 1 - F-03 a person cannot exceed 20 pending join requests by sending them in parallel
+ok 2 - F-03 a person cannot exceed 3 communities waiting for review by creating them in parallel
+ok 3 - F-03 parallel creation of the same web address: one winner, the rest get SLUG_TAKEN (never a raw database error)
+ok 4 - F-03 an invitation with 3 uses admits exactly 3 of 30 people racing for it
+ok 5 - F-03 reports: at most 10 per day per person even when sent in parallel
+ok 6 - F-03 a community cannot hold more than 30 upcoming events when they are added in parallel
+ok 7 - F-03 transfer racing with account deletion never leaves a live community without an owner
+ok 8 - F-05 one Turnstile ticket cannot be spent twice, even by 20 simultaneous requests
+ok 9 - migration files: ordered, 0001 untouched, rollback and uninstall are the only ways down
+ok 10 - the retired 0001 rollback refuses to run and drops nothing
+ok 11 - upgrade 0001 → 0002 keeps every row, keeps invitations working, keeps verified badges; rollback keeps them again and restores 0001 exactly
+ok 12 - fresh install and upgrade end in the same structure
+ok 13 - uninstall: refuses while data exists, then removes only our objects and keeps the shared catalogue and other apps
+ok 14 - uninstall is all-or-nothing: a refused run leaves the app fully working
+ok 15 - uninstall on a database where We Are Here was never installed does nothing and does not fail
+ok 16 - F-01 function privileges: anon can run only the four public reads; helpers are unreachable; no pattern-matched grants
+ok 17 - F-01b tables: RLS forced and no grants for API roles on any table of ours
+ok 18 - F-13 anonymous (guest) sessions are refused by every function that needs an account
+ok 19 - F-06 a verified community that changes name, description, rules, city or links loses the badge and is queued for re-review
+ok 20 - F-06b self review by a staff member who also belongs to the community is recorded
+ok 21 - F-07 invisible and bidirectional characters are refused in names, cities, labels, events; legitimate scripts and emoji still work
+ok 22 - F-08 moderators never receive auth user ids: members are addressed by an opaque reference
+ok 23 - F-09 an owner leaving does not hand the community to a plain member
+ok 24 - F-09b admins and moderators do inherit, highest rank first
+ok 25 - F-10 deleting a row in auth.users hands communities over, never blocks, and leaves nobody ownerless unnoticed
+ok 26 - F-10b a failing hand-over must never block deleting the account
+ok 27 - F-11 deleting my data removes my requests (with their messages), report authorship and creator references
+ok 28 - F-12 suspended and archived communities are frozen for their administrators and serve no links
+ok 29 - F-14 invitations: expired, revoked, exhausted, wrong community and guessed tokens are all refused
+ok 30 - F-15 audit log keeps field names, never the client payload
+ok 31 - F-16 review queue shows staff the links they must check, and still no member lists or emails
+ok 32 - F-17 settings and tickets are not reachable by API roles
+ok 33 - anonymous visitors can browse but never write or touch tables
+ok 34 - profile: guests (anonymous sessions) and people without a profile cannot create or join; 18+ is required
+ok 35 - create: validated slug, safe links only, starts hidden in review
+ok 36 - rate limit: at most 3 communities waiting for review per person
+ok 37 - only Oneko staff publish and verify; owners cannot verify themselves
+ok 38 - private links: hidden from visitors and non-members (count only), visible to members
+ok 39 - request to join: one pending request, moderators decide, members cannot, approval grants access
+ok 40 - roles: nobody manages equals or superiors, admins cannot create admins, ownership only by transfer
+ok 41 - cross-community isolation: staff of one community have no power over another
+ok 42 - membership modes: open joins at once, invite needs a valid single-use token, directory-only cannot be joined
+ok 43 - rejection cools down for a week; withdrawing works
+ok 44 - directory filters, unlisted and suspended communities
+ok 45 - reports: one open report per person, visible only to staff
+ok 46 - ownership transfer and account deletion keep exactly one owner
+ok 47 - audit log records the sensitive actions, never emails or tokens
+ok 48 - direct RPC calls without a ticket are refused: create, join (open and request), report
+ok 49 - the old unticketed function signatures no longer exist (no overload to call around the check)
+ok 50 - forged, wrong-user, wrong-action, expired and reused tickets are all refused
+ok 51 - a rejected request does not burn the ticket; a successful one does
+ok 52 - joining: open and request communities need a ticket; invitations and invite-only/directory messages do not
+ok 53 - reports need a ticket per report; one ticket cannot file two
+ok 54 - API roles cannot issue, read or write tickets or the captcha switch
+ok 55 - issuing: same Cloudflare token only once, guests and unknown users refused, 20 tickets per 10 minutes
+ok 56 - local/test mode: with the switch off nothing needs a ticket, and the app is told
+ok 57 - handler: a verified token becomes a ticket that the database accepts once
+ok 58 - handler: Cloudflare says no, says duplicate, or is unreachable → no ticket (fails closed)
+ok 59 - handler: a token Cloudflare would accept twice is still exchanged only once
+ok 60 - handler: token minted for another action or another hostname is refused
+ok 61 - handler: no session, guest session, bad input, wrong method, foreign origin, missing configuration
+ok 62 - handler: rate limit of 20 tickets per user per 10 minutes surfaces as 429, and secrets only go where they should
+# tests 62
+# pass 62
+# fail 0
+
+## browser suites (Chromium; static server applies vercel.json headers incl. CSP; Supabase = tests/gateway.ts stand-in, Cloudflare and Umami SIMULATED)
+### e2e.py (functional, desktop + 390px mobile)
+PASS globe canvas renders
+PASS landing counts · FAN COMMUNITIES AROUND THE WORLD |  | 7 communities in 5 countries |  | Find your country | Register a community | Artist | All artists | Backstreet Boys | NSYNC
+PASS search → country panel URL · http://127.0.0.1:4300/?country=spain
+PASS Spain panel lists 3 (all artists)
+PASS artist filter → URL /backstreet-boys/spain and 2 cards · http://127.0.0.1:4300/backstreet-boys/spain
+PASS city filter Madrid → 1
+PASS platform filter Telegram → Barcelona only
+PASS Escape closes panel → /backstreet-boys · http://127.0.0.1:4300/backstreet-boys
+PASS browser Back reopens the country
+PASS anon: private WhatsApp link not in page
+PASS anon: public Instagram link shown + hidden count
+PASS anon: request needs sign-in
+PASS verified badge
+PASS route /admin
+PASS route /no-such-artist
+PASS route /community/does-not-exist
+PASS route /community/bsb-estonia
+PASS fan without profile sees profile form with 18+
+PASS profile refused without 18+ confirmation
+PASS request sent
+PASS owner sees pending count
+PASS admin panel shows request with message
+PASS approved
+PASS unsafe WhatsApp host flagged in the form
+PASS member sees private WhatsApp link
+PASS external links open safely
+PASS left community; private link gone
+PASS registered, waiting for review
+PASS anon cannot see it before review
+PASS review queue lists 2 pending · 2
+PASS Portugal now counted · FAN COMMUNITIES AROUND THE WORLD |  | 8 communities in 6 countries |  | Find your country | Register a community | Artist | All artists | Backstreet Boys | NSYNC
+PASS non-staff refused review queue
+PASS invite link created
+PASS invite-only without token
+PASS joined by invitation
+PASS mobile home: no horizontal overflow
+PASS mobile country: no horizontal overflow
+PASS mobile community: no horizontal overflow
+PASS mobile new: no horizontal overflow
+icons [[10, 10, 40], [52, 10, 40], [94, 10, 40], [256, 10, 40], [298, 10, 40], [340, 10, 40]]
+ERRORS []
+### e2e_globe.py
+1280 hover tooltip: Spain · 3 communities
+1280 clicked (582, 376) → /?country=spain | panel: 🇪🇸 Spain | cards: 3 []
+390 clicked (159, 385) → /?country=spain | panel: 🇪🇸 Spain | cards: 3 []
+### e2e_security.py (pass 02)
+PASS CSP present, no unsafe-inline / unsafe-eval / wildcard script
+PASS CSP: frame-ancestors none, object-src none, base-uri self
+PASS Referrer-Policy, nosniff, frame deny, permissions
+PASS globe + analytics load under the CSP (no violations)
+PASS invite link uses a fragment (#), 48 hex
+PASS invite token not stored in clear in the database
+PASS invite: token removed from the address bar immediately
+PASS invite: token not in history entries after navigating
+PASS invite: no request URL or Referer contains the token
+PASS invite: analytics payloads never contain the token or the slug
+PASS invite: analytics sends placeholder path
+PASS invite works for a signed-OUT visitor (asks to sign in, token kept)
+PASS invite: stored only for that community
+PASS invite for another community is not applied there
+PASS after sign-in the pending invitation is offered
+PASS invitation accepted, no captcha needed, token consumed from storage
+PASS expired invitation: clear message, token discarded
+PASS invite with a guessed token leaves the URL too
+PASS malformed invite value is ignored and removed
+PASS auth code removed from the address bar
+PASS auth code not in analytics nor in any request to another origin (Supabase, Umami, Cloudflare)
+PASS failed callback shows a human message, not raw text
+PASS error params removed from URL
+PASS legacy #access_token fragment removed
+PASS analytics: admin/community ids and slugs never sent
+PASS laura sees her communities
+PASS after switching to another account: no trace of the previous one
+PASS profile page shows Laura
+PASS sign-out: profile data gone from the page and from storage
+PASS join request shows the security check widget
+PASS button enabled only once the token arrived
+PASS request sent with a ticket
+PASS Cloudflare was asked server-side exactly once for it
+PASS the widget token never reaches PostgREST (only the ticket does)
+PASS failed security check: message shown, nothing created
+PASS widget resets after a failed attempt
+PASS security check unavailable: clear message, submit disabled
+PASS calling the database directly without a ticket is refused
+PASS Supabase unreachable: human message + retry button, no raw error
+PASS retry recovers once the backend is back
+PASS home still renders (globe) while the directory is down
+PASS /privacy renders, flagged as draft, 18+ and bracketed placeholders
+PASS /terms renders, flagged as draft, 18+ and bracketed placeholders
+PASS legal page reachable without account and analytics path is /privacy
+
+ERRORS []
+
+44/44 passed
+### a11y.py (axe-core WCAG 2.2 A/AA + best-practice)
+home violations: 1
+   {'id': 'region', 'impact': 'moderate', 'n': 4, 't': '.tag', 'h': 'All page content should be contained by landmarks'}
+country violations: 0
+community violations: 0
+new violations: 0
+mine violations: 0
+admin violations: 0
+review violations: 0
+privacy violations: 0
+terms violations: 0
+profile violations: 0
+serious/critical: 0
+finished

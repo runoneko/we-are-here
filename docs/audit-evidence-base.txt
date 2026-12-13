@@ -1,0 +1,41 @@
+# EVIDENCE: pass-02 regression tests run against the ORIGINAL migration only (0001), on Postgres 16 with Supabase's default function privileges.
+# A failing line is a finding that exists in 0001. 'SKIP' = the feature only exists after 0002. Date: 2026-12-13
+
+not ok 1 - F-01 function privileges: anon can run only the four public reads; helpers are unreachable; no pattern-matched grants
+ok 2 - F-01b tables: RLS forced and no grants for API roles on any table of ours
+not ok 3 - F-13 anonymous (guest) sessions are refused by every function that needs an account
+  error: 'wanted ACCOUNT_REQUIRED|AUTH_REQUIRED but got: NOT_FOUND'
+ok 4 - F-06 a verified community that changes name, description, rules, city or links loses the badge and is queued for re-review # SKIP exists only after 0002
+ok 5 - F-06b self review by a staff member who also belongs to the community is recorded # SKIP exists only after 0002
+not ok 6 - F-07 invisible and bidirectional characters are refused in names, cities, labels, events; legitimate scripts and emoji still work
+  error: 'Missing expected rejection: expected INVALID_INPUT (it succeeded)'
+ok 7 - F-08 moderators never receive auth user ids: members are addressed by an opaque reference # SKIP exists only after 0002
+not ok 8 - F-09 an owner leaving does not hand the community to a plain member
+ok 9 - F-09b admins and moderators do inherit, highest rank first
+ok 10 - F-10 deleting a row in auth.users hands communities over, never blocks, and leaves nobody ownerless unnoticed # SKIP exists only after 0002
+ok 11 - F-10b a failing hand-over must never block deleting the account # SKIP exists only after 0002
+not ok 12 - F-11 deleting my data removes my requests (with their messages), report authorship and creator references
+ok 13 - F-12 suspended and archived communities are frozen for their administrators and serve no links # SKIP exists only after 0002
+ok 14 - F-14 invitations: expired, revoked, exhausted, wrong community and guessed tokens are all refused
+ok 15 - F-15 audit log keeps field names, never the client payload # SKIP exists only after 0002
+ok 16 - F-16 review queue shows staff the links they must check, and still no member lists or emails # SKIP exists only after 0002
+ok 17 - F-17 settings and tickets are not reachable by API roles # SKIP exists only after 0002
+# pass 3
+# fail 5
+# skipped 9
+#    pending requests after 30 parallel calls: 25 (limit 20); rejected: 5
+not ok 1 - F-03 a person cannot exceed 20 pending join requests by sending them in parallel
+#    communities created by 10 parallel calls: 10 (limit 3)
+not ok 2 - F-03 a person cannot exceed 3 communities waiting for review by creating them in parallel
+not ok 3 - F-03 parallel creation of the same web address: one winner, the rest get SLUG_TAKEN (never a raw database error)
+  error: 'duplicate key value violates unique constraint "groups_slug_key" | duplicate key value violates unique constraint "groups_slug_key" | duplicate key value violates unique constraint "groups_slug_key" | SLUG_TAKEN | duplicate key value violates unique constraint "groups_slug_key" | duplicate key value violates unique constraint "groups_slug_key" | duplicate key value violates unique constraint "groups_slug_key"'
+ok 4 - F-03 an invitation with 3 uses admits exactly 3 of 30 people racing for it
+#    reports stored after 20 parallel calls: 20 (limit 10)
+not ok 5 - F-03 reports: at most 10 per day per person even when sent in parallel
+#    events stored after 40 parallel calls: 38 (limit 30)
+not ok 6 - F-03 a community cannot hold more than 30 upcoming events when they are added in parallel
+ok 7 - F-03 transfer racing with account deletion never leaves a live community without an owner # SKIP uses the 0002 member references
+ok 8 - F-05 one Turnstile ticket cannot be spent twice, even by 20 simultaneous requests # SKIP exists only after 0002
+# pass 1
+# fail 5
+# skipped 2

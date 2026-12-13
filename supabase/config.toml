@@ -1,0 +1,4 @@
+# Only what this repository needs. The platform verifies the caller's JWT before our code runs (defence in depth: the handler
+# also asks Supabase Auth who the user is and refuses guest sessions).
+[functions.turnstile]
+verify_jwt = true

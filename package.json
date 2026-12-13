@@ -5,12 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "tsx scripts/build-themes.ts && tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "countries": "tsx scripts/build-countries.ts",
     "test": "tsx --test tests/unit/*.test.ts",
-    "test:db": "tsx --test tests/db/*.test.ts",
-    "gateway": "tsx tests/gateway.ts"
+    "test:db": "tsx tests/db/setup.ts wah_test && tsx --test --test-concurrency=1 tests/db/*.test.ts",
+    "gateway": "tsx tests/gateway.ts",
+    "db:evidence": "tsx tests/db/setup.ts wah_base --upto 0001",
+    "legal": "tsx scripts/build-legal-docs.ts",
+    "serve:test": "tsx tests/serve.ts",
+    "themes": "tsx scripts/build-themes.ts",
+    "contrast": "tsx scripts/check-contrast.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
