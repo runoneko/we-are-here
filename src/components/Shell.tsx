@@ -13,7 +13,13 @@ const AREAS = [
   { key: 'space', label: 'My Space', href: '/my-space', Icon: MySpaceIcon, on: (r: Route) => ['mine', 'profile', 'admin', 'review'].includes(r.name) || r.name === 'space' },
 ];
 /** Navigation: four areas. Desktop = text tabs in the top bar; phones = a bottom tab bar (one-handed, above the iOS home indicator). */
-export function Header({ route, onSearch, onAbout }: { route: Route; onSearch: () => void; onAbout: () => void }) {
+export function Header({ route, onSearch, onAbout, searchOpen, aboutOpen }: {
+  route: Route;
+  onSearch: () => void;
+  onAbout: () => void;
+  searchOpen: boolean;
+  aboutOpen: boolean;
+}) {
   const { profile } = useSession();
   const cur = (on: boolean) => (on ? { 'aria-current': 'page' as const } : {});
   return <>
@@ -24,8 +30,8 @@ export function Header({ route, onSearch, onAbout }: { route: Route; onSearch: (
       </nav>
       <div className="tools" role="toolbar" aria-label="Tools">
         <ThemePicker />
-        <button className="ib" onClick={onSearch} aria-label="Search countries" title="Search countries"><SearchIcon /></button>
-        <button className="ib" onClick={onAbout} aria-label="About We Are Here" title="About"><InfoIcon /></button>
+        <button className="ib" data-overlay-toggle="search" aria-expanded={searchOpen} onClick={onSearch} aria-label="Search countries" title="Search countries"><SearchIcon /></button>
+        <button className="ib" data-overlay-toggle="about" aria-expanded={aboutOpen} onClick={onAbout} aria-label="About We Are Here" title="About"><InfoIcon /></button>
       </div>
     </header>
     <nav className="tabbar" aria-label="Main">
@@ -77,25 +83,19 @@ export function CountrySearch({ onPick, onClose }: { onPick: (iso: string) => vo
 export function About({ onClose }: { onClose: () => void }) {
   return <Panel title="We Are Here" onClose={onClose}>
     <p className="lead">Find your people.</p>
-    <p>We Are Here is a map of fan communities around the world. It does not replace your group chats: it helps fans find the WhatsApp, Telegram, Facebook or Discord groups that already exist in their country and city, and helps those groups welcome new members safely.</p>
+    <p>We Are Here is a map of fan communities around the world. It does not replace your group chats: it helps fans find the WhatsApp, Telegram, Facebook or Discord groups that already exist in their country and city, and helps those groups welcome new members safely. We Are Here is an independent fan project, not affiliated with any artist or their management.</p>
     <details className="fold"><summary>How joining works</summary>
       <p>Each community chooses how people join: open, on request, by invitation, or listed for information only. Private group links are shown only to approved members.</p></details>
     <details className="fold"><summary>Safety</summary>
       <p>We Are Here is for adults (18+). New communities are reviewed before they appear. Report anything that looks wrong from the community page. We never show members' email addresses or locations.</p></details>
-    <p className="fine">We Are Here is an independent fan project, not affiliated with any artist or their management.</p>
+    
     <nav className="about-legal" aria-label="Legal">
-      <a href="/privacy">
-        <span>Privacy</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </a>
-      <a href="/terms">
-        <span>Terms</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </a>
+      <div className="fold">
+        <a href="/privacy" className="fold-link">Privacy</a>
+      </div>
+      <div className="fold">
+        <a href="/terms" className="fold-link">Terms</a>
+      </div>
     </nav>
   </Panel>;
 }

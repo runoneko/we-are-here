@@ -111,6 +111,45 @@ function Shell() {
     pageview(location.pathname);
   }, [loc.split('?')[0]]);
 
+  // Dismiss search and information panels.
+  useEffect(() => {
+    if (!search && !about) return;
+
+    const outside = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      if (
+        target.closest(
+          '.search, .panel[aria-label="We Are Here"], [data-overlay-toggle]'
+        )
+      ) return;
+
+      setSearch(false);
+      setAbout(false);
+    };
+
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+
+      setSearch(false);
+      setAbout(false);
+
+      const toggle = search ? 'search' : 'about';
+      document.querySelector<HTMLElement>(
+        `[data-overlay-toggle="${toggle}"]`
+      )?.focus({ preventScroll: true });
+    };
+
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', escape);
+
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [search, about]);
+
   // Legacy routes.
   useEffect(() => {
     if (route.name === 'community' && route.legacy) {
@@ -230,9 +269,21 @@ function Shell() {
     >
       <Header
         route={route}
-        onSearch={() => setSearch(true)}
+        searchOpen={search}
+        aboutOpen={about && home && !country}
+        onSearch={() => {
+          setAbout(false);
+          setSearch((open) => !open);
+        }}
         onAbout={() => {
-          if (route.name !== 'globe' || country) {
+          setSearch(false);
+
+          if (about && home && !country) {
+            setAbout(false);
+            return;
+          }
+
+          if (!home || country) {
             go(artist ? '/' + artist : '/');
           }
 

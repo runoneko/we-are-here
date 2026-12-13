@@ -632,35 +632,60 @@ a.ghost:hover, a.chip:hover { color: var(--ink); }
 
 /* About legal navigation */
 .about-legal {
-  margin-top: 12px;
+  margin: 0;
 }
 
-.about-legal a {
+.fold > .fold-link {
+  cursor: pointer;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  padding: 8px 0;
-  color: var(--ink);
+  gap: 8px;
   font-size: 15px;
+  color: var(--ink);
   text-decoration: none !important;
 }
 
-.about-legal a + a {
-  border-top: 1px solid var(--line);
+.fold > .fold-link::before {
+  content: '';
+  border-left: 6px solid var(--ink2);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  flex: none;
 }
 
-.about-legal a:hover {
+
+
+/* Minimal country search */
+.search {
+  grid-template-columns: 20px minmax(0, 1fr) 40px;
+  gap: 8px;
+  padding: 2px 4px 2px 14px;
+  border-radius: 14px;
+}
+
+.search > input[role="combobox"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.search > input[role="combobox"]:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.tools [data-overlay-toggle][aria-expanded="true"] {
   color: var(--accent);
-}
-
-.about-legal svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--ink2);
+  background: var(--tint);
 }
