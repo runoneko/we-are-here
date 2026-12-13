@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from 'react';
 import { configured } from './config';
 import { rpc, type Artist } from './api';
@@ -18,67 +19,317 @@ import { pageview } from './analytics';
 import { Legal } from './components/Legal';
 import { useMeta } from './seo';
 
-export function App() { return <SessionProvider><Shell /></SessionProvider>; }
+export function App() {
+  return (
+    <SessionProvider>
+      <Shell />
+    </SessionProvider>
+  );
+}
 
 function Shell() {
   const loc = useLocation();
   const route = useMemo(() => parse(location.pathname), [loc]);
-  const [artists, setArtists] = useState<Artist[]>([]), [counts, setCounts] = useState<Record<string, number>>({});
-  const [search, setSearch] = useState(false), [about, setAbout] = useState(false), [offline, setOffline] = useState('');
-  const artist = route.name === 'globe' ? route.artist : null;
-  const countryParam = route.name === 'globe' ? route.country || new URLSearchParams(location.search).get('country') : null;
-  const country = countryParam ? countryFromSlug(countryParam.toLowerCase()) : null;
-  const artistKnown = !artist || !artists.length || artists.some((a) => a.slug === artist);
 
-  useEffect(() => { if (configured()) rpc<Artist[]>('community_artists').then(setArtists).catch(() => setOffline('We could not reach the community directory. Try again in a moment.')); }, []);
-  useEffect(() => { if (configured()) rpc<Record<string, number>>('community_country_counts', { p_artist: artist }).then(setCounts).catch(() => setCounts({})); }, [artist, loc]);
+  const [artists, setArtists] = useState<Artist[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [search, setSearch] = useState(false);
+  const [about, setAbout] = useState(false);
+  const [offline, setOffline] = useState('');
+
+  const { userId } = useSession();
+
+  const home = route.name === 'globe';
+  const artist = route.name === 'globe' ? route.artist : null;
+
+  const countryParam =
+    route.name === 'globe'
+      ? route.country ||
+        new URLSearchParams(location.search).get('country')
+      : null;
+
+  const country = countryParam
+    ? countryFromSlug(countryParam.toLowerCase())
+    : null;
+
+  const artistKnown =
+    !artist ||
+    !artists.length ||
+    artists.some((a) => a.slug === artist);
+
+  useEffect(() => {
+    if (!configured()) return;
+
+    rpc<Artist[]>('community_artists')
+      .then(setArtists)
+      .catch(() =>
+        setOffline(
+          'We could not reach the community directory. Try again in a moment.'
+        )
+      );
+  }, []);
+
+  useEffect(() => {
+    if (!configured()) return;
+
+    rpc<Record<string, number>>(
+      'community_country_counts',
+      { p_artist: artist }
+    )
+      .then(setCounts)
+      .catch(() => setCounts({}));
+  }, [artist, loc]);
+
   useEffect(() => {
     const a = artists.find((x) => x.slug === artist)?.name;
-    document.title = route.name === 'globe' ? [country && countryName(country), a, 'We Are Here'].filter(Boolean).join(' · ') + (country ? '' : ' · Find your people') : document.title;
+
+    if (route.name === 'globe') {
+      document.title =
+        [country && countryName(country), a, 'We Are Here']
+          .filter(Boolean)
+          .join(' · ') +
+        (country ? '' : ' · Find your people');
+    }
   }, [route, country, artist, artists]);
-  const { userId } = useSession();
-  const home = route.name === 'globe';
-  useMeta(home ? { title: document.title, path: country ? '/countries/' + countrySlug(country) : artist ? '/' + artist : '/', description: 'A map of fan communities around the world. Find the fan clubs and groups near you, for the artists you love.' } : {});
-  useEffect(() => { pageview(location.pathname); }, [loc.split('?')[0]]);
 
-  useEffect(() => { if (route.name === 'community' && route.legacy) go('/communities/' + route.slug + location.search, true); }, [route]);   // the old address keeps working, once
+  useMeta(
+    home
+      ? {
+          title: document.title,
+          path: country
+            ? '/countries/' + countrySlug(country)
+            : artist
+              ? '/' + artist
+              : '/',
+          description:
+            'A map of fan communities around the world. Find the fan clubs and groups near you, for the artists you love.',
+        }
+      : {}
+  );
 
-  const pickCountry = (iso: string) => { setSearch(false); go(artist ? `/${artist}/${countrySlug(iso)}` : `/?country=${countrySlug(iso)}`); };
-  const closeCountry = () => go(artist ? `/${artist}` : '/');
-  const setArtist = (a: string | null) => go(a ? `/${a}${country ? '/' + countrySlug(country) : ''}` : country ? `/?country=${countrySlug(country)}` : '/');
+  useEffect(() => {
+    pageview(location.pathname);
+  }, [loc.split('?')[0]]);
+
+  // Legacy routes.
+  useEffect(() => {
+    if (route.name === 'community' && route.legacy) {
+      go('/communities/' + route.slug + location.search, true);
+    }
+
+    if (route.name === 'mine') {
+      go('/my-space?tab=communities', true);
+    }
+  }, [route]);
+
+  const pickCountry = (iso: string) => {
+    setSearch(false);
+
+    go(
+      artist
+        ? `/${artist}/${countrySlug(iso)}`
+        : `/?country=${countrySlug(iso)}`
+    );
+  };
+
+  const closeCountry = () => {
+    go(artist ? `/${artist}` : '/');
+  };
+
+  const setArtist = (a: string | null) => {
+    go(
+      a
+        ? `/${a}${country ? '/' + countrySlug(country) : ''}`
+        : country
+          ? `/?country=${countrySlug(country)}`
+          : '/'
+    );
+  };
 
   let overlay: React.ReactNode = null;
-  if (!configured()) overlay = <Panel title="Setup needed"><NotConnected /></Panel>;
-  else if (route.name === 'missing' || !artistKnown) overlay = <Panel title="Page not found" onClose={() => go('/')}><p>This page does not exist.</p><a className="primary" href="/">Back to the globe</a></Panel>;
-  else if (route.name === 'globe' && country) overlay = <CountryPanel iso={country} artist={artist} artists={artists} count={counts[country] || 0} onClose={closeCountry} onArtist={setArtist} />;
-  else if (route.name === 'community') overlay = <CommunityView slug={route.slug} />;
-  else if (route.name === 'new') overlay = <CreateCommunity artists={artists} />;
-  else if (route.name === 'mine') { go('/my-space?tab=communities', true); }
-  else if (route.name === 'space') overlay = <MySpace />;
-  else if (route.name === 'communities') overlay = <CommunitiesPage />;
-  else if (route.name === 'artist') overlay = <ArtistPage slug={route.slug} />;
-  else if (route.name === 'country') overlay = <CountryPage code={route.code} />;
-  else if (route.name === 'meetups') overlay = <MeetupsPage />;
-  else if (route.name === 'profile') overlay = <ProfilePage />;
-  else if (route.name === 'admin') overlay = <Admin id={route.id} />;
-  else if (route.name === 'review') overlay = <Review />;
-  else if (route.name === 'legal') overlay = <Legal page={route.page} />;
-  else if (about) overlay = <About onClose={() => setAbout(false)} />;
 
-  const total = Object.values(counts).reduce((a, b) => a + b, 0), lit = Object.keys(counts).length;
-  const fullPage = ['space', 'communities', 'artist', 'country', 'meetups'].includes(route.name);
-  return <div className={'app' + (overlay ? ' has-panel' : '') + (fullPage ? ' has-page' : '')} onClick={onLinkClick}>
-    <Header route={route} onSearch={() => setSearch(true)} onAbout={() => { if (route.name !== 'globe' || country) go(artist ? '/' + artist : '/'); setAbout(true); }} />
-    <Globe counts={counts} selected={country} onSelect={pickCountry} panelOpen={!!overlay} rotate={home && !country && !about && !search} />
-    {search && <CountrySearch onPick={pickCountry} onClose={() => setSearch(false)} />}
-    {route.name === 'globe' && !country && !about && <section className="hint" aria-label="Explore the map">
-      <p className="tag">{artist ? artists.find((a) => a.slug === artist)?.name : 'Fan communities around the world'}</p>
-      <p>{total ? `${total} ${total === 1 ? 'community' : 'communities'} in ${lit} ${lit === 1 ? 'country' : 'countries'}` : 'Be the first to put your community on the map'}</p>
-      <div className="hint-actions"><a className="primary" href="/communities">Browse the directory</a><button onClick={() => setSearch(true)}>Find your country</button><a href={artist ? `/new?artist=${artist}` : '/new'}>Register a community</a></div>
-      {artists.length > 1 && <label className="artist-pick">Artist<select value={artist || ''} onChange={(e) => setArtist(e.target.value || null)}><option value="">All artists</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
-      {offline && <p className="error">{offline}</p>}
-    </section>}
-    {/* Keyed by the signed-in account: switching or signing out discards every open panel, form and list, so nothing of the previous person stays on screen. */}
-    {overlay && <div key={userId || 'anon'} style={{ display: 'contents' }}>{overlay}</div>}
-  </div>;
+  if (!configured()) {
+    overlay = (
+      <Panel title="Setup needed">
+        <NotConnected />
+      </Panel>
+    );
+  } else if (route.name === 'missing' || !artistKnown) {
+    overlay = (
+      <Panel title="Page not found" onClose={() => go('/')}>
+        <p>This page does not exist.</p>
+        <a className="primary" href="/">
+          Back to the globe
+        </a>
+      </Panel>
+    );
+  } else if (route.name === 'globe' && country) {
+    overlay = (
+      <CountryPanel
+        iso={country}
+        artist={artist}
+        artists={artists}
+        count={counts[country] || 0}
+        onClose={closeCountry}
+        onArtist={setArtist}
+      />
+    );
+  } else if (route.name === 'community') {
+    overlay = <CommunityView slug={route.slug} />;
+  } else if (route.name === 'new') {
+    overlay = <CreateCommunity artists={artists} />;
+  } else if (route.name === 'mine') {
+    overlay = null;
+  } else if (route.name === 'space') {
+    overlay = <MySpace />;
+  } else if (route.name === 'communities') {
+    overlay = <CommunitiesPage />;
+  } else if (route.name === 'artist') {
+    overlay = <ArtistPage slug={route.slug} />;
+  } else if (route.name === 'country') {
+    overlay = <CountryPage code={route.code} />;
+  } else if (route.name === 'meetups') {
+    overlay = <MeetupsPage />;
+  } else if (route.name === 'profile') {
+    overlay = <ProfilePage />;
+  } else if (route.name === 'admin') {
+    overlay = <Admin id={route.id} />;
+  } else if (route.name === 'review') {
+    overlay = <Review />;
+  } else if (route.name === 'legal') {
+    overlay = <Legal page={route.page} />;
+  } else if (about) {
+    overlay = <About onClose={() => setAbout(false)} />;
+  }
+
+  const total = Object.values(counts).reduce(
+    (a, b) => a + b,
+    0
+  );
+
+  const lit = Object.keys(counts).length;
+
+  const fullPage = [
+    'space',
+    'communities',
+    'artist',
+    'country',
+    'meetups',
+  ].includes(route.name);
+
+  return (
+    <div
+      className={
+        'app' +
+        (overlay ? ' has-panel' : '') +
+        (fullPage ? ' has-page' : '')
+      }
+      onClick={onLinkClick}
+    >
+      <Header
+        route={route}
+        onSearch={() => setSearch(true)}
+        onAbout={() => {
+          if (route.name !== 'globe' || country) {
+            go(artist ? '/' + artist : '/');
+          }
+
+          setAbout(true);
+        }}
+      />
+
+      <Globe
+        counts={counts}
+        selected={country}
+        onSelect={pickCountry}
+        panelOpen={!!overlay}
+        rotate={home && !country && !about && !search}
+      />
+
+      {search && (
+        <CountrySearch
+          onPick={pickCountry}
+          onClose={() => setSearch(false)}
+        />
+      )}
+
+      {route.name === 'globe' && !country && !about && (
+        <section
+          className="hint"
+          aria-label="Explore the map"
+        >
+          <p className="tag">
+            {artist
+              ? artists.find((a) => a.slug === artist)?.name
+              : 'Fan communities around the world'}
+          </p>
+
+          <p>
+            {total
+              ? `${total} ${total === 1 ? 'community' : 'communities'} in ${lit} ${lit === 1 ? 'country' : 'countries'}`
+              : 'Be the first to put your community on the map'}
+          </p>
+
+          <div className="hint-actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setSearch(true)}
+            >
+              Find your country
+            </button>
+
+            <a
+              className="ghost"
+              href="/communities"
+            >
+              Browse the directory
+            </a>
+
+            <a
+              className="tertiary"
+              href={artist ? `/new?artist=${artist}` : '/new'}
+            >
+              Register a community
+            </a>
+          </div>
+
+          {artists.length > 1 && (
+            <label className="artist-pick">
+              Artist
+
+              <select
+                value={artist || ''}
+                onChange={(e) =>
+                  setArtist(e.target.value || null)
+                }
+              >
+                <option value="">All artists</option>
+
+                {artists.map((a) => (
+                  <option key={a.slug} value={a.slug}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {offline && (
+            <p className="error">{offline}</p>
+          )}
+        </section>
+      )}
+
+      {/* Reset open panels when the signed-in account changes. */}
+      {overlay && (
+        <div
+          key={userId || 'anon'}
+          style={{ display: 'contents' }}
+        >
+          {overlay}
+        </div>
+      )}
+    </div>
+  );
 }
