@@ -183,9 +183,9 @@ a.primary { width: 100%; text-decoration: none; }
 .me { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--teal); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 28%, transparent); font-size: 22px; }
 .signout { border-top: 1px solid var(--line); padding-top: 16px; text-align: center; }
-.signin form { margin-bottom: 8px; }
-.signin .primary { width: 100%; }
-.signin > button { width: 100%; }
+
+
+
 @media (max-width: 420px) { .filters { grid-template-columns: 1fr 1fr; } .row2 { grid-template-columns: 1fr; } .link-row { grid-template-columns: 1fr; } }
 
 /* ── theme picker ── */
@@ -465,5 +465,56 @@ a.ghost:hover, a.chip:hover { color: var(--ink); }
   .empty-actions a,
   .empty-actions button {
     width: min(100%, 320px);
+  }
+}
+
+/* Minimal sign-in */
+.signin {
+  width: min(100%, 420px);
+  margin: 12px auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.signin form {
+  margin: 0;
+}
+
+.signin input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.signin .primary,
+.signin > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(280px, 100%);
+  min-height: 44px;
+  margin: 16px auto;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.signin > button {
+  background: transparent;
+  border: 1px solid var(--line2);
+  color: var(--ink);
+}
+
+.signin .error:empty {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .signin {
+    margin: 8px auto;
+    padding: 0 2px;
   }
 }

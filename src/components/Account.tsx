@@ -7,17 +7,17 @@ import { CONFIG } from '../config';
 export function SignIn({ intro }: { intro?: string }) {
   const [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const { authError } = useSession();
-  if (sent) return <div className="box"><p><strong>Check your inbox.</strong> We sent a sign-in link to {email}. Open it in this same browser.</p></div>;
-  return <div className="box signin">
+  if (sent) return <div className="signin"><p><strong>Check your inbox.</strong> We sent a sign-in link to {email}. Open it in this same browser.</p></div>;
+  return <div className="signin">
     {authError && <p className="error" role="alert">That sign-in link did not work. It may have expired or been opened in another browser. Request a new one.</p>}
-    {intro && <p>{intro}</p>}
+    {intro && intro !== 'Register a fan community so fans can find it.' && <p>{intro}</p>}
     <form onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await signInWithEmail(email.trim()); setSent(true); } catch (x) { setError(message(x)); } finally { setBusy(false); } }}>
       <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <button className="primary" disabled={busy}>Email me a sign-in link</button>
+      <button className="primary" disabled={busy}>Continue with email</button>
     </form>
-    {CONFIG.GOOGLE && <button onClick={() => signInWithGoogle().catch((x) => setError(message(x)))}>Continue with Google</button>}
+    {CONFIG.GOOGLE && <button type="button" className="ghost" onClick={() => signInWithGoogle().catch((x) => setError(message(x)))}>Continue with Google</button>}
     <p role="alert" className="error">{error}</p>
-    <p className="fine">We Are Here keeps its own sign-in. Signing in here does not sign you in on other sites, and the other way round.</p>
+    
   </div>;
 }
 

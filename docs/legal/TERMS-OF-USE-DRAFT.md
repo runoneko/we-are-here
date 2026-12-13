@@ -1,10 +1,10 @@
 # Terms of Use (DRAFT)
 
-> DRAFT for review by ONEKO OÜ. It describes how We Are Here works today and is not in force until ONEKO OÜ completes the [bracketed] items, has it reviewed and publishes it.
+> Draft pending legal review.
 
 _Last updated: [date of publication]_
 
-These terms govern your use of We Are Here, provided by ONEKO OÜ, [registered address], [registry code]. By using the service you accept them. If you do not, please do not use it.
+These terms govern your use of We Are Here, provided by [legal provider name], [registered address], [registry code]. By using the service you accept them. If you do not, please do not use it.
 
 ## What We Are Here is
 
@@ -32,6 +32,14 @@ You must be 18 or older. You confirm this when you create your profile. If you a
 
 A "Verified by We Are Here" badge means that, at the time of review, the We Are Here team saw that the community exists and matches its description. It is not an endorsement or a guarantee of anyone's conduct, and it can be removed at any time.
 
+## Directory, listings and claims
+
+- Listed communities are added by We Are Here from public information and are not endorsed by, or affiliated with, the people who run them or any artist.
+- You may ask to claim a listed community only if you genuinely run it. We Are Here reviews claims; false or misleading evidence leads to rejection and may lead to suspension of your account. Approving a claim does not verify the community; verification is a separate decision.
+- Images you upload must be yours or used with permission, must not use official artist artwork you have no right to use, and must not show other people's personal data. We may remove any image.
+- Meetups listed here are organised by community administrators, not by artists or promoters, and are not official concerts.
+- Saving a community is private to you. Following a link to another platform is your own decision; We Are Here never joins you to an external community.
+
 ## Acceptable use
 
 - No harassment, hate, threats, doxxing or sharing other people's private information.
@@ -41,11 +49,11 @@ A "Verified by We Are Here" badge means that, at the time of review, the We Are 
 
 ## Reports and moderation
 
-You can report a community from its page. The team reviews reports and may suspend communities, remove verification, or restrict accounts. [Appeals process: to be defined by ONEKO OÜ.]
+You can report a community from its page. The team reviews reports and may suspend communities, remove verification, or restrict accounts. [Appeals process: to be defined by We Are Here.]
 
 ## Your content
 
-You keep ownership of what you write (community names, descriptions, messages). You give ONEKO OÜ permission to store and display it as needed to run the service (for example showing a public community description on its page). Do not post anything you do not have the right to share.
+You keep ownership of what you write (community names, descriptions, messages). You give We Are Here permission to store and display it as needed to run the service (for example showing a public community description on its page). Do not post anything you do not have the right to share.
 
 ## Third-party platforms
 
@@ -53,7 +61,7 @@ Links lead to services we do not control. Their terms and privacy practices appl
 
 ## Availability, changes and liability
 
-We try to keep the service available but do not promise it will always work or be error free. We may change or stop features. [Limitation of liability, warranty disclaimers and consumer-law wording: to be drafted by ONEKO OÜ's legal adviser, as required by applicable law.]
+We try to keep the service available but do not promise it will always work or be error free. We may change or stop features. [Limitation of liability, warranty disclaimers and consumer-law wording: to be drafted by We Are Here's legal adviser, as required by applicable law.]
 
 ## Privacy
 
@@ -61,12 +69,4 @@ How we handle personal data is explained in the Privacy Policy at /privacy.
 
 ## Governing law and contact
 
-[Governing law and competent courts: to be defined by ONEKO OÜ.] Contact: [contact email].
-
-
-## Directory, listings and claims (added in Pass 04–05)
-- Listed communities are added by ONEKO from public information and are not endorsed by, or affiliated with, the people who run them or any artist.
-- You may ask to claim a listed community only if you genuinely run it. Claims are reviewed by ONEKO; false or misleading evidence leads to rejection and may lead to suspension of your account. ONEKO's approval of a claim does not verify the community; verification is a separate decision.
-- Images you upload (logo, banner) must be yours or used with permission, must not include official artist artwork you have no right to use, and must not contain personal data of other people. We may remove any image.
-- Meetups listed on We Are Here are organised by community administrators, not by artists or promoters, and are not official concerts.
-- Saving a community is private to you. Following a link to an external platform is your own decision; We Are Here never joins you to an external community.
+[Governing law and competent courts: to be defined by We Are Here.] Contact: [contact email].

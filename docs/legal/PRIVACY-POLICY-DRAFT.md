@@ -1,12 +1,12 @@
 # Privacy Policy (DRAFT)
 
-> DRAFT for review by ONEKO OÜ. It describes how We Are Here works today and is not in force until ONEKO OÜ completes the [bracketed] items, has it reviewed and publishes it.
+> Draft pending legal review.
 
 _Last updated: [date of publication]_
 
 We Are Here helps fans find fan communities (for example WhatsApp, Telegram, Facebook or Discord groups) in their country and city. This policy explains what personal data the service handles, why, who can see it and how to delete it.
 
-Controller: ONEKO OÜ, [registered address], [registry code], contact: [privacy contact email]. We Are Here is an independent fan project. It is not affiliated with any artist, label or management.
+Controller: [legal controller name], [registered address], [registry code], contact: [privacy contact email]. We Are Here is an independent fan project. It is not affiliated with any artist, label or management.
 
 ## Who this is for (18+)
 
@@ -24,10 +24,10 @@ You can browse the globe, country pages, the community directory and public comm
 - Communities you register: the name, description, rules, country, city, languages, how people join, the links you add (and whether each is members only), events, and the fact that you created it.
 - Reports: if you report a community, the reason and the details you write (up to 1000 characters) and which account sent it. The community and its administrators cannot see who reported.
 - Invitations: when an administrator creates an invitation link, we store only a one-way hash of the secret token, its expiry and use count, never the token itself.
-- Saved communities (favourites): if you are signed in, the list of communities you save is stored in your account and is visible only to you. If you are not signed in, it is kept only in your browser; we never move it to your account unless you choose "Add to my account" after signing in.
-- Ownership claims: if you ask to be recognised as the manager of a community listed by ONEKO, we store your claim, the explanation and the evidence you write, which of our reviewers decided it, and when. Evidence is never shown publicly or to community members.
-- Corrections and removal requests: the text you send and the account that sent it, visible only to ONEKO reviewers.
-- Community images: if you are an administrator, the logo and banner you upload. We check and re-encode them on our server, which removes camera and location metadata. They are stored in a private Supabase Storage bucket and served only while the community is public and published.
+- Saved communities (favourites): when you are signed in, the list is stored in your account and only you can see it. When you are not signed in it stays in your browser, and it is never moved to your account unless you choose to add it after signing in.
+- Ownership claims: if you ask to be recognised as the manager of a listed community, we store your claim, your explanation and evidence, who decided it and when. Evidence is never shown publicly or to community members.
+- Corrections and removal requests: the text you send and the account that sent it, visible only to We Are Here reviewers.
+- Community images: the logo and banner an administrator uploads. We check and re-encode them on our server (which removes camera and location metadata) and keep them in a private storage bucket, served only while the community is public and published.
 - Artist suggestions: the name you suggest and the optional note.
 - Security records: a log of sensitive actions (for example a request approved, a role changed, a community archived) with pseudonymous account identifiers, and short-lived records that prove you passed the security check (hashes only).
 
@@ -40,10 +40,11 @@ Your display name is shown only to the administrators and moderators of communit
 - To provide the service: sign you in, show the communities you belong to, let administrators decide on requests and manage their community.
 - To keep people safe: review new communities before they appear, handle reports, verify or suspend communities, prevent abuse and spam (security check and rate limits), and keep a record of sensitive actions.
 - To understand use of the service in aggregate (see Analytics).
-- [Legal bases for each purpose under the GDPR: to be confirmed by ONEKO OÜ.]
+- [Legal bases for each purpose under the GDPR: to be confirmed by We Are Here.]
 
 ## Listed communities (not run by their members)
-Some communities are listed by ONEKO from public information. They have no owner on We Are Here, are labelled as unmanaged, are never marked as verified, and show where the information came from and when we last reviewed it. If you run one, you can ask us to correct or remove the listing or claim it from its page.
+
+Some communities are listed by We Are Here from public information. They have no owner on We Are Here, are labelled as unmanaged, are never marked as verified, and show where the information came from and when we last reviewed it. If you run one, you can ask for a correction or removal, or claim it from its page.
 
 ## Communities are independent
 
@@ -73,15 +74,15 @@ If enabled, we use Umami (cookieless web analytics) to count page views and a fe
 
 ## How long we keep data
 
-Your profile, memberships and requests are kept until you delete them (see below) or delete the account. Reports are kept while they are open and [retention period for closed reports: to be decided by ONEKO OÜ]. The security log is kept for [retention period: to be decided by ONEKO OÜ]. Security-check records are deleted automatically two days after they expire.
+Your profile, memberships and requests are kept until you delete them (see below) or delete the account. Reports are kept while they are open and [retention period for closed reports: to be decided by We Are Here]. The security log is kept for [retention period: to be decided by We Are Here]. Security-check records are deleted automatically two days after they expire.
 
 ## Your choices and rights
 
 You can change your display name at any time on your profile page.
 
-Delete my We Are Here data (profile page): you leave every community, your join requests (and their messages) are deleted, your profile is deleted, and your name no longer appears anywhere. Communities you own pass to your highest-ranked co-administrator (administrator or moderator); if there is none they are archived. Your sign-in account itself (email) is shared with other ONEKO apps and is not deleted by this button: to delete it, write to [privacy contact email]. The security log keeps pseudonymous identifiers that no longer link to a profile.
+Delete my We Are Here data (profile page): you leave every community, your join requests (and their messages) are deleted, your profile is deleted, and your name no longer appears anywhere. Communities you own pass to your highest-ranked co-administrator (administrator or moderator); if there is none they are archived. Your sign-in account itself (email) is shared with other We Are Here apps and is not deleted by this button: to delete it, write to [privacy contact email]. The security log keeps pseudonymous identifiers that no longer link to a profile.
 
-You can also ask us for access, correction, portability, restriction or erasure of your data, or object to processing, by writing to [privacy contact email]. [Supervisory authority and complaint information: to be completed by ONEKO OÜ.]
+You can also ask us for access, correction, portability, restriction or erasure of your data, or object to processing, by writing to [privacy contact email]. [Supervisory authority and complaint information: to be completed by We Are Here.]
 
 ## Changes
 
