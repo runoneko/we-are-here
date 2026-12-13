@@ -276,41 +276,20 @@ function Shell() {
           className="hint"
           aria-label="Explore the map"
         >
-          <p className="tag">
-            {artist
-              ? artists.find((a) => a.slug === artist)?.name
-              : 'Fan communities around the world'}
-          </p>
+          <h1 className="home-title">Find your people.</h1>
 
-          <p>
+          <p className="home-count">
             {total
-              ? `${total} ${total === 1 ? 'community' : 'communities'} in ${lit} ${lit === 1 ? 'country' : 'countries'}`
+              ? `${total} ${total === 1 ? 'community' : 'communities'} · ${lit} ${lit === 1 ? 'country' : 'countries'}`
               : 'Be the first to put your community on the map'}
           </p>
 
-          <div className="hint-actions">
-            <button
-              type="button"
-              className="primary"
-              onClick={() => setSearch(true)}
-            >
-              Find your country
-            </button>
-
-            <a
-              className="ghost"
-              href="/communities"
-            >
-              Browse the directory
-            </a>
-
-            <a
-              className="tertiary"
-              href={artist ? `/new?artist=${artist}` : '/new'}
-            >
-              Register a community
-            </a>
-          </div>
+          <a
+            className="home-register"
+            href={artist ? `/new?artist=${artist}` : '/new'}
+          >
+            <span aria-hidden="true">+</span> Register a community
+          </a>
 
           {artists.length > 1 && (
             <label className="artist-pick">
