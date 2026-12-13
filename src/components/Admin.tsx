@@ -131,11 +131,11 @@ function AdminBody({ id }: { id: string }) {
 }
 type Act = (fn: () => Promise<unknown>, done?: string) => Promise<void>;
 function Settings({ d, busy, act }: { d: AdminData; busy: boolean; act: Act }) {
-  const [f, setF] = useState({ name: d.name, description: d.description, rules: d.rules, country: d.country || 'ES', city: d.city || '', region: d.region || '', scope: d.scope as Scope, languages: d.languages.join(', '), membershipMode: d.membershipMode as Mode, visibility: d.visibility });
+  const [f, setF] = useState({ name: d.name, establishedYear: d.establishedYear == null ? '' : String(d.establishedYear), description: d.description, rules: d.rules, country: d.country || 'ES', city: d.city || '', region: d.region || '', scope: d.scope as Scope, languages: d.languages.join(', '), membershipMode: d.membershipMode as Mode, visibility: d.visibility });
   const [artists, setArtists] = useState<Artist[]>([]), [sel, setSel] = useState((d.artists || []).map((a) => a.slug)), [cat, setCat] = useState<Category>(d.category), [cats, setCats] = useState<Category[]>(d.categories || []);
   useEffect(() => { rpc<Artist[]>('community_artists').then(setArtists).catch(() => {}); }, []);
   const intl = f.scope === 'international';
-  return <form className="form" onSubmit={(e) => { e.preventDefault(); void act(() => rpc('community_update', { p_group: d.id, p: { name: f.name, description: f.description, rules: f.rules, membershipMode: f.membershipMode, visibility: f.visibility, scope: f.scope,
+  return <form className="form" onSubmit={(e) => { e.preventDefault(); void act(() => rpc('community_update', { p_group: d.id, p: { name: f.name, description: f.description, establishedYear: f.establishedYear === '' ? null : Number(f.establishedYear), rules: f.rules, membershipMode: f.membershipMode, visibility: f.visibility, scope: f.scope,
       country: intl ? null : f.country, city: intl ? null : f.city || null, region: f.scope === 'regional' ? f.region || null : null, artists: sel, category: cat, categories: cats, languages: f.languages.split(/[,\s]+/).filter(Boolean) } }), 'Settings saved.'); }}>
       <label>Name<input required minLength={3} maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
       <ArtistsPicker artists={artists} value={sel} onChange={setSel} />
@@ -145,6 +145,7 @@ function Settings({ d, busy, act }: { d: AdminData; busy: boolean; act: Act }) {
         <label>City<input required={f.scope === 'local'} maxLength={80} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label></div>}
       {f.scope === 'regional' && <label>Region<input required minLength={2} maxLength={80} value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></label>}
       <label>Languages<input value={f.languages} onChange={(e) => setF({ ...f, languages: e.target.value })} /></label>
+      <label>Established (optional)<input type="number" min={1800} max={new Date().getFullYear()} step={1} placeholder="e.g. 2011" value={f.establishedYear} onChange={(e) => setF({ ...f, establishedYear: e.target.value })} /></label>
       <label>Description<textarea rows={4} maxLength={2000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
       <label>Rules<textarea rows={3} maxLength={2000} value={f.rules} onChange={(e) => setF({ ...f, rules: e.target.value })} /></label>
       <ModePicker value={f.membershipMode} onChange={(m) => setF({ ...f, membershipMode: m })} />
@@ -281,11 +282,11 @@ const slugifyArtist = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]
 /** Staff add a community they found in public sources. No owner, no members, never verified; the source and review date are recorded. */
 function ListingForm({ onDone }: { onDone: () => void }) {
   const [artists, setArtists] = useState<Artist[]>([]), [sel, setSel] = useState<string[]>([]), [cat, setCat] = useState<Category>('fan_club'), [links, setLinks] = useState<Link[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ name: '', slug: '', scope: 'local' as Scope, country: 'ES', city: '', region: '', languages: 'en', description: '', sourceUrl: '', sourceKind: 'official_site', note: '' });
+  const [f, setF] = useState({ name: '', slug: '', scope: 'local' as Scope, country: 'ES', city: '', region: '', languages: 'en', description: '', establishedYear: '', sourceUrl: '', sourceKind: 'official_site', note: '' });
   useEffect(() => { rpc<Artist[]>('community_artists').then(setArtists).catch(() => {}); }, []);
   const intl = f.scope === 'international';
   return <form className="box form" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError('');
-    try { await rpc('community_listing_save', { p: { name: f.name, slug: f.slug, scope: f.scope, country: intl ? null : f.country, city: intl ? null : f.city || null, region: f.scope === 'regional' ? f.region : null, artists: sel, category: cat, languages: f.languages.split(/[,\s]+/).filter(Boolean), description: f.description,
+    try { await rpc('community_listing_save', { p: { name: f.name, slug: f.slug, scope: f.scope, country: intl ? null : f.country, city: intl ? null : f.city || null, region: f.scope === 'regional' ? f.region : null, artists: sel, category: cat, languages: f.languages.split(/[,\s]+/).filter(Boolean), description: f.description, establishedYear: f.establishedYear === '' ? null : Number(f.establishedYear),
       sourceUrl: f.sourceUrl || null, sourceKind: f.sourceKind, note: f.note, links: links.map((l) => ({ ...l, private: false })) } }); onDone(); } catch (x) { setError(message(x)); } finally { setBusy(false); } }}>
     <p className="muted">Only public information from the community's own pages. Nothing private, no member lists, no copied images.</p>
     <label>Name<input required minLength={3} maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: slugifyArtist(e.target.value) })} /></label>
@@ -295,6 +296,7 @@ function ListingForm({ onDone }: { onDone: () => void }) {
     <label>Reach<select value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value as Scope })}>{(Object.keys(SCOPE_LABEL) as Scope[]).map((x) => <option key={x} value={x}>{SCOPE_LABEL[x]}</option>)}</select></label>
     {!intl && <div className="row2"><label>Country<select value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })}>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label><label>City<input required={f.scope === 'local'} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label></div>}
     {f.scope === 'regional' && <label>Region<input required value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></label>}
+    <label>Established (optional)<input type="number" min={1800} max={new Date().getFullYear()} step={1} placeholder="e.g. 2011" value={f.establishedYear} onChange={(e) => setF({ ...f, establishedYear: e.target.value })} /></label>
     <label>Description<textarea rows={3} maxLength={2000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
     <LinksEditor links={links} onChange={setLinks} /><p className="fine">Listed communities only have public links.</p>
     <label>Where did you find it?<input type="url" placeholder="https://" value={f.sourceUrl} onChange={(e) => setF({ ...f, sourceUrl: e.target.value })} /></label>

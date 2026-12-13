@@ -69,7 +69,7 @@ export function CategoryPicker({ primary, secondary, onChange }: { primary: Cate
 
 export function CreateCommunity({ artists }: { artists: Artist[] }) {
   const q = new URLSearchParams(location.search), back = useGoBack('/');
-  const [f, setF] = useState({ name: '', slug: '', scope: 'local' as Scope, country: q.get('country') || guessCountry(), city: '', region: '', languages: 'en', membershipMode: 'request' as Mode, description: '', rules: '' });
+  const [f, setF] = useState({ name: '', slug: '', scope: 'local' as Scope, country: q.get('country') || guessCountry(), city: '', region: '', languages: 'en', membershipMode: 'request' as Mode, description: '', rules: '', establishedYear: '' });
   const [sel, setSel] = useState<string[]>(q.get('artist') ? [q.get('artist')!] : []), [cat, setCat] = useState<Category>('fan_club'), [cats, setCats] = useState<Category[]>([]);
   const [slugEdited, setSlugEdited] = useState(false), [links, setLinks] = useState<Link[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [done, setDone] = useState<{ slug: string } | null>(null), cap = useCaptcha('create');
@@ -84,7 +84,7 @@ export function CreateCommunity({ artists }: { artists: Artist[] }) {
         setBusy(true); setError('');
         try {
           const p_ticket = await cap.ticket();
-          const r = await rpc<{ slug: string }>('community_create', { p: { name: f.name, slug: f.slug, description: f.description, rules: f.rules, membershipMode: f.membershipMode, scope: f.scope, country: intl ? null : f.country, city: intl ? null : f.city || null,
+          const r = await rpc<{ slug: string }>('community_create', { p: { name: f.name, slug: f.slug, description: f.description, establishedYear: f.establishedYear === '' ? null : Number(f.establishedYear), rules: f.rules, membershipMode: f.membershipMode, scope: f.scope, country: intl ? null : f.country, city: intl ? null : f.city || null,
             region: f.scope === 'regional' ? f.region || null : null, artists: sel, category: cat, categories: cats, languages: f.languages.split(/[,\s]+/).filter(Boolean), links }, p_ticket });
           track('community_registered', { mode: f.membershipMode }); setDone(r);
         } catch (x) { setError(message(x)); } finally { setBusy(false); }
@@ -99,6 +99,7 @@ export function CreateCommunity({ artists }: { artists: Artist[] }) {
           <label>{f.scope === 'local' ? 'City' : 'City (optional)'}<input required={f.scope === 'local'} maxLength={80} value={f.city} onChange={(e) => set({ city: e.target.value })} /></label></div>}
         {f.scope === 'regional' && <label>Region<input required minLength={2} maxLength={80} value={f.region} onChange={(e) => set({ region: e.target.value })} placeholder="Andalusia, Bavaria, Ontario…" /></label>}
         <label>Languages<input value={f.languages} onChange={(e) => set({ languages: e.target.value })} placeholder="en, es" /><small className="fine">Two-letter codes, separated by commas.</small></label>
+        <label>Established (optional)<input type="number" min={1800} max={new Date().getFullYear()} step={1} placeholder="e.g. 2011" value={f.establishedYear} onChange={(e) => set({ establishedYear: e.target.value })} /></label>
         <label>Description<textarea rows={4} maxLength={2000} value={f.description} onChange={(e) => set({ description: e.target.value })} /></label>
         <label>Rules<textarea rows={3} maxLength={2000} value={f.rules} onChange={(e) => set({ rules: e.target.value })} placeholder="Be kind. No ticket resale. No spoilers…" /></label>
         <ModePicker value={f.membershipMode} onChange={(m) => set({ membershipMode: m })} />

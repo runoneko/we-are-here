@@ -30,6 +30,7 @@ export function CommunityCard({ c, saved }: { c: Community; saved?: ReactNode })
       <strong>{c.name}{c.verified && <span className="verified" title="Verified by We Are Here"><ShieldIcon /></span>}</strong>
       <small>{[artists.slice(0, 2).join(' · ') + (artists.length > 2 ? ` +${artists.length - 2}` : ''), where(c)].filter(Boolean).join(' — ')}</small>
       <small className="card-meta">{c.management === 'listed' ? 'Listed · not managed on We Are Here' : [CATEGORY_LABEL[c.category], MODE_LABEL[c.membershipMode]].join(' · ')}</small>
+      {c.establishedYear != null && <small className="card-meta">Est. {c.establishedYear}</small>}
       {c.platforms.length > 0 && <span className="plats" aria-label={'On ' + c.platforms.map((p) => PLATFORM_LABEL[p] || p).join(', ')}>{c.platforms.slice(0, 6).map((p) => <span key={p} title={PLATFORM_LABEL[p]}><PlatformIcon platform={p} /></span>)}</span>}
     </span>
   </a>{saved}</div>;

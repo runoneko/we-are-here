@@ -85,6 +85,7 @@ export type Management = 'managed' | 'listed';
 export interface Artist { slug: string; name: string }
 export interface Media { logo: boolean; banner: boolean; v: number }
 export interface Community {
+  establishedYear?: number | null;
   id: string; slug: string; name: string; description: string; rules: string; country: string | null; city: string | null; region?: string | null; languages: string[];
   membershipMode: Mode; visibility: 'public' | 'unlisted'; status: 'pending_review' | 'published' | 'suspended' | 'archived';
   verified: boolean; artist: Artist | null; artists: Artist[]; memberCount: number | null; platforms: string[];

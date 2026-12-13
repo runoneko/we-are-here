@@ -58,7 +58,7 @@ export function CommunityView({ slug }: { slug: string }) {
       <div>
         <p className="kicker">{CATEGORY_LABEL[c.category]} · {SCOPE_LABEL[c.scope]}</p>
         <p className="who">{artists.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<a href={'/artists/' + a.slug}>{a.name}</a></span>)}{artists.length === 0 && <span className="muted">Open to every artist</span>}</p>
-        <p><span aria-hidden="true">{c.country ? flag(c.country) : ''}</span> {c.country ? <a href={'/countries/' + countrySlug(c.country)}>{where(c)}</a> : 'International'}</p>
+        <p><span aria-hidden="true">{c.country ? flag(c.country) : ''}</span> {c.country ? <a href={'/countries/' + countrySlug(c.country)}>{where(c)}</a> : 'International'}{c.establishedYear != null && <span className="muted"> · Est. {c.establishedYear}</span>}</p>
       </div>
     </div>
     <p className="state-line">
