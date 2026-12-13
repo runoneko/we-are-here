@@ -1,0 +1,239 @@
+
+/* Profile and account settings */
+
+.profile-settings {
+  width: min(680px, 100%);
+  margin: 0;
+  padding: 8px 0 32px;
+}
+
+.settings-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0 24px;
+}
+
+.settings-avatar {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(
+    in srgb, var(--accent) 10%, var(--surface)
+  );
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.settings-identity-text {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.settings-identity-text strong {
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings-identity-text span {
+  font-size: 14px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+.settings-profile {
+  border-top: 1px solid var(--line);
+  padding: 22px 0 24px;
+}
+
+.settings-profile h2 {
+  margin: 0 0 18px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.settings-profile form.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.settings-profile form > label:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+
+.settings-profile input {
+  min-height: 44px;
+}
+
+.settings-profile .primary {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 96px;
+  min-height: 44px;
+  margin: 0;
+}
+
+.settings-profile .fine,
+.settings-profile .error,
+.settings-profile .check {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.settings-profile .error:empty {
+  display: none;
+}
+
+/* Shared layout for every settings action */
+
+.settings-menu {
+  border-top: 1px solid var(--line);
+}
+
+.profile-settings .settings-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  text-decoration: none !important;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.settings-menu > * {
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-row::-webkit-details-marker {
+  display: none;
+}
+
+.settings-row::marker {
+  content: '';
+}
+
+.settings-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--ink2);
+}
+
+.settings-row svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-row .settings-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--ink2);
+  transition: transform .18s ease;
+}
+
+.settings-disclosure[open]
+> .settings-row .settings-chevron {
+  transform: rotate(90deg);
+}
+
+.profile-settings .settings-row:hover {
+  color: var(--accent);
+}
+
+.settings-detail {
+  padding: 0 12px 20px 38px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink2);
+}
+
+.settings-detail p {
+  margin: 0 0 12px;
+}
+
+/* Destructive actions, away from normal settings */
+
+.settings-delete {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-delete .settings-row,
+.settings-delete .settings-icon,
+.settings-delete .settings-chevron {
+  color: var(--danger);
+}
+
+.settings-delete .settings-row:hover {
+  color: var(--danger);
+}
+
+.settings-delete .danger {
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .profile-settings {
+    padding-top: 4px;
+  }
+
+  .settings-avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 25px;
+  }
+
+  .settings-profile .primary {
+    min-width: 76px;
+    padding-inline: 16px;
+  }
+
+  .profile-settings .settings-row {
+    min-height: 56px;
+  }
+
+  .settings-detail {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-row .settings-chevron {
+    transition: none;
+  }
+}
