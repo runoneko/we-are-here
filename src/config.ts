@@ -4,6 +4,7 @@ export const CONFIG = {
   SUPABASE_ANON_KEY: env.VITE_SUPABASE_ANON_KEY || '',
   UMAMI_SRC: env.VITE_UMAMI_SRC || '',
   UMAMI_WEBSITE_ID: env.VITE_UMAMI_WEBSITE_ID || '',
+  TURNSTILE_SITE_KEY: env.VITE_TURNSTILE_SITE_KEY || '',
   GOOGLE: (env.VITE_GOOGLE_SIGNIN || 'on') !== 'off',
 };
 export const configured = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);

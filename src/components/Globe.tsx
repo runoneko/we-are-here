@@ -3,16 +3,25 @@ import type { Map as MLMap } from 'maplibre-gl';
 import { feature } from 'topojson-client';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { CENT, countryName } from '../countries';
+import { token } from '../theme/theme';
+import { useTheme } from '../theme/theme';
 
 // The globe: country outlines only (no tiles, no map service, no per-community markers). Each country is shaded by how
 // many published communities it has. Hover highlights on desktop, tap selects on phones; selection is driven by the URL.
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Fill expression built from the active theme's tokens. */
+function landFill() {
+  return ['case', ['boolean', ['feature-state', 'selected'], false], token('selected'),
+    ['>', ['coalesce', ['feature-state', 'n'], 0], 0], ['interpolate', ['linear'], ['ln', ['+', 1, ['feature-state', 'n']]], 0, token('density1'), 1.5, token('density2'), 3.5, token('density3')],
+    token('land')] as never;
+}
 export function Globe({ counts, selected, onSelect, panelOpen }: {
   counts: Record<string, number>; selected: string | null; onSelect: (iso: string) => void; panelOpen: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<MLMap | null>(null), ready = useRef(false);
   const hover = useRef<string | null>(null), last = useRef<Record<string, number>>({});
   const [tip, setTip] = useState<{ x: number; y: number; iso: string } | null>(null), [failed, setFailed] = useState(false);
+  const rethemeRef = useRef<() => void>(() => {});
   const select = useRef(onSelect); select.current = onSelect;
   const latest = useRef({ counts, selected }); latest.current = { counts, selected };   // the map loads after the first render
 
@@ -30,23 +39,20 @@ export function Globe({ counts, selected, onSelect, panelOpen }: {
           style: { version: 8, projection: { type: 'globe' }, sources: { countries: { type: 'geojson', data: geo, promoteId: 'iso' } as never },
             sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.9, 5, 0.2] } as never,
             layers: [
-              { id: 'space', type: 'background', paint: { 'background-color': '#0b1015' } },
-              { id: 'land', type: 'fill', source: 'countries', paint: {
-                'fill-color': ['case',
-                  ['boolean', ['feature-state', 'selected'], false], '#f5b971',
-                  ['>', ['coalesce', ['feature-state', 'n'], 0], 0],
-                  ['interpolate', ['linear'], ['ln', ['+', 1, ['feature-state', 'n']]], 0, '#1f5b57', 1.5, '#2c8f86', 3.5, '#46d1c0'],
-                  '#1a2630'],
-                'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.92] } },
-              { id: 'hover-glow', type: 'line', source: 'countries', paint: { 'line-color': '#e9eef2', 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 1.4, 0] } },
-              { id: 'borders', type: 'line', source: 'countries', paint: { 'line-color': '#0b1015', 'line-width': 0.6, 'line-opacity': 0.9 } },
+              { id: 'space', type: 'background', paint: { 'background-color': token('globe-bg') } },
+              { id: 'land', type: 'fill', source: 'countries', paint: { 'fill-color': landFill(), 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.92] } },
+              { id: 'hover-glow', type: 'line', source: 'countries', paint: { 'line-color': token('hover'), 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 1.4, 0] } },
+              { id: 'borders', type: 'line', source: 'countries', paint: { 'line-color': token('outline'), 'line-width': 0.6, 'line-opacity': 0.9 } },
+              // the selected country is marked by shape as well as colour: a dark/light casing under a bright line (colour-blind safe)
+              { id: 'sel-casing', type: 'line', source: 'countries', paint: { 'line-color': token('outline'), 'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 5, 0] } },
+              { id: 'sel-line', type: 'line', source: 'countries', paint: { 'line-color': token('selected'), 'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.2, 0] } },
             ] } as never,
         });
         map.current = m;
         m.on('error', () => { /* ignore tile-less style noise */ });
         m.on('load', () => {
           ready.current = true; m.getCanvas().setAttribute('aria-label', 'World map of fan communities. Use the country search for keyboard access.');
-          paint(latest.current.counts); mark(latest.current.selected);   // a direct link to a country centres it above the panel
+          rethemeRef.current(); paint(latest.current.counts); mark(latest.current.selected);   // a direct link to a country centres it above the panel
         });
         const at = (iso: string | null) => {
           if (hover.current === iso) return;
@@ -81,11 +87,21 @@ export function Globe({ counts, selected, onSelect, panelOpen }: {
     m.flyTo({ center: c, zoom: Math.max(m.getZoom(), desktop ? 2.6 : 2), duration: reduced() ? 0 : 1200, essential: false,
       padding: desktop ? { right: panelOpen ? Math.min(460, innerWidth * 0.4) : 0, left: 0, top: 0, bottom: 0 } : { bottom: Math.round(innerHeight * 0.62), top: 90, left: 0, right: 0 } });
   }
+  const theme = useTheme();
+  const retheme = () => {   // repaint the globe in place, keeping position, selection and hover
+    const m = map.current; if (!m || !ready.current) return;
+    m.setPaintProperty('space', 'background-color', token('globe-bg')); m.setPaintProperty('land', 'fill-color', landFill());
+    m.setPaintProperty('hover-glow', 'line-color', token('hover')); m.setPaintProperty('borders', 'line-color', token('outline'));
+    m.setPaintProperty('sel-casing', 'line-color', token('outline')); m.setPaintProperty('sel-line', 'line-color', token('selected'));
+  };
+  rethemeRef.current = retheme;
+  useEffect(retheme, [theme.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { paint(counts); }, [counts]);
   useEffect(() => { mark(selected); }, [selected]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className="globe" ref={box}>
     {failed && <p className="globe-failed">The globe could not load on this device. Use the country search instead.</p>}
+    <div className="legend" aria-hidden="true"><span>Fewer</span><span className="ramp"><i className="none" /><i className="d1" /><i className="d2" /><i className="d3" /></span><span>More communities</span></div>
     {tip && <div className="globe-tip" style={{ left: tip.x, top: tip.y }}><strong>{countryName(tip.iso)}</strong><span>{counts[tip.iso] ? `${counts[tip.iso]} ${counts[tip.iso] === 1 ? 'community' : 'communities'}` : 'No communities yet'}</span></div>}
   </div>;
 }

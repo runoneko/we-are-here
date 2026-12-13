@@ -3,6 +3,7 @@ import { AccountIcon, BackIcon, CloseIcon, GlobeIcon, InfoIcon, PeopleIcon, Plus
 import { searchCountries, flag } from '../countries';
 import { go, type Route } from '../route';
 import { useSession } from '../auth';
+import { ThemePicker } from './ThemePicker';
 
 /** Top toolbar: small icons, left = places, right = global actions (same layout rules as Millennium Lights). */
 export function Header({ route, onSearch, onAbout }: { route: Route; onSearch: () => void; onAbout: () => void }) {
@@ -16,6 +17,7 @@ export function Header({ route, onSearch, onAbout }: { route: Route; onSearch: (
     </nav>
     <a className="brand" href="/"><span>WE ARE HERE</span><small>Find your people.</small></a>
     <nav className="bar-right" aria-label="Tools">
+      <ThemePicker />
       <button className="ib" onClick={onSearch} aria-label="Search countries" title="Search countries"><SearchIcon /></button>
       <button className="ib" onClick={onAbout} aria-label="About We Are Here" title="About"><InfoIcon /></button>
       <a className="ib account" href="/profile" aria-label={userId ? 'Your profile and settings' : 'Sign in'} title={userId ? 'Profile' : 'Sign in'} {...cur(route.name === 'profile')}>

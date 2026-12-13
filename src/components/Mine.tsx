@@ -13,8 +13,8 @@ export function MyCommunities() {
   useEffect(() => { if (userId && !guest) void load(); }, [userId, guest]);
   return <Panel title="My communities" onBack={back}>
     {!userId || guest ? <SignIn intro="Sign in to see the communities you belong to." /> : profile === null ? <ProfileForm /> : <>
-      {error && <p className="error">{error}</p>}
-      {!d ? <p className="muted">Loading…</p> : <>
+      {error && <div role="alert"><p className="error">{error}</p><button onClick={() => { setError(''); void load(); }}>Try again</button></div>}
+      {!d ? (!error && <p className="muted" role="status">Loading…</p>) : <>
         {d.memberships.length === 0 && <div className="empty"><p>You have not joined any community yet.</p><a className="primary" href="/">Explore the globe</a></div>}
         {d.memberships.map((c) => <div className="mine" key={c.id}>
           <CommunityCard c={c} />

@@ -10,3 +10,4 @@ export const CloseIcon = () => <I d="M6 6l12 12M18 6 6 18" />;
 export const BackIcon = () => <I d="M15 18l-6-6 6-6" />;
 export const ShieldIcon = () => <I d="M12 3.5 5 6.5v5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9v-5z" />;
 export const CheckIcon = () => <I d="m5 12.5 4.5 4.5L19 7.5" />;
+export const PaletteIcon = () => <I><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 2-.8 2-1.7 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-.9.7-1.6 1.6-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.7 3.5 12 3.5z" /><circle cx="7.8" cy="11" r=".9" /><circle cx="10.5" cy="7.6" r=".9" /><circle cx="15" cy="7.8" r=".9" /></I>;

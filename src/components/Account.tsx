@@ -6,8 +6,10 @@ import { CONFIG } from '../config';
 /** Sign in with an email link or Google. No passwords are stored by We Are Here. */
 export function SignIn({ intro }: { intro?: string }) {
   const [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  if (sent) return <div className="box"><p><strong>Check your inbox.</strong> We sent a sign-in link to {email}. Open it on this device.</p></div>;
+  const { authError } = useSession();
+  if (sent) return <div className="box"><p><strong>Check your inbox.</strong> We sent a sign-in link to {email}. Open it in this same browser.</p></div>;
   return <div className="box signin">
+    {authError && <p className="error" role="alert">That sign-in link did not work. It may have expired or been opened in another browser. Request a new one.</p>}
     {intro && <p>{intro}</p>}
     <form onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await signInWithEmail(email.trim()); setSent(true); } catch (x) { setError(message(x)); } finally { setBusy(false); } }}>
       <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -37,8 +39,9 @@ export function ProfileForm({ onDone }: { onDone?: () => void }) {
 
 /** Wraps any action that needs a signed-in adult with a profile. */
 export function NeedsProfile({ children, why }: { children: React.ReactNode; why: string }) {
-  const { ready, userId, guest, profile } = useSession();
-  if (!ready || (userId && profile === undefined)) return <p className="muted">Loading…</p>;
+  const { ready, userId, guest, profile, profileError, refreshProfile } = useSession();
+  if (profileError) return <div className="box"><p role="alert" className="error">We could not load your profile. Check your connection and try again.</p><button onClick={() => void refreshProfile()}>Try again</button></div>;
+  if (!ready || (userId && profile === undefined)) return <p className="muted" role="status">Loading…</p>;
   if (!userId || guest) return <SignIn intro={why} />;
   if (!profile) return <><p>{why} First, set up your profile.</p><ProfileForm /></>;
   return <>{children}</>;

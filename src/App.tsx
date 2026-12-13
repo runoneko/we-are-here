@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { configured } from './config';
 import { rpc, type Artist } from './api';
-import { SessionProvider } from './auth';
+import { SessionProvider, useSession } from './auth';
 import { countryFromSlug, countryName, countrySlug } from './countries';
 import { go, onLinkClick, parse, useLocation } from './route';
 import { Globe } from './components/Globe';
@@ -12,7 +12,8 @@ import { CreateCommunity } from './components/Forms';
 import { MyCommunities } from './components/Mine';
 import { ProfilePage } from './components/ProfilePage';
 import { Admin, Review } from './components/Admin';
-import { track } from './analytics';
+import { pageview } from './analytics';
+import { Legal } from './components/Legal';
 
 export function App() { return <SessionProvider><Shell /></SessionProvider>; }
 
@@ -32,7 +33,8 @@ function Shell() {
     const a = artists.find((x) => x.slug === artist)?.name;
     document.title = route.name === 'globe' ? [country && countryName(country), a, 'We Are Here'].filter(Boolean).join(' · ') + (country ? '' : ' · Find your people') : document.title;
   }, [route, country, artist, artists]);
-  useEffect(() => { track('page', { route: route.name }); }, [route.name]);
+  const { userId } = useSession();
+  useEffect(() => { pageview(location.pathname); }, [loc.split('?')[0]]);
 
   const pickCountry = (iso: string) => { setSearch(false); go(artist ? `/${artist}/${countrySlug(iso)}` : `/?country=${countrySlug(iso)}`); };
   const closeCountry = () => go(artist ? `/${artist}` : '/');
@@ -48,6 +50,7 @@ function Shell() {
   else if (route.name === 'profile') overlay = <ProfilePage />;
   else if (route.name === 'admin') overlay = <Admin id={route.id} />;
   else if (route.name === 'review') overlay = <Review />;
+  else if (route.name === 'legal') overlay = <Legal page={route.page} />;
   else if (about) overlay = <About onClose={() => setAbout(false)} />;
 
   const total = Object.values(counts).reduce((a, b) => a + b, 0), lit = Object.keys(counts).length;
@@ -62,6 +65,7 @@ function Shell() {
       {artists.length > 1 && <label className="artist-pick">Artist<select value={artist || ''} onChange={(e) => setArtist(e.target.value || null)}><option value="">All artists</option>{artists.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</select></label>}
       {offline && <p className="error">{offline}</p>}
     </div>}
-    {overlay}
+    {/* Keyed by the signed-in account: switching or signing out discards every open panel, form and list, so nothing of the previous person stays on screen. */}
+    {overlay && <div key={userId || 'anon'} style={{ display: 'contents' }}>{overlay}</div>}
   </div>;
 }

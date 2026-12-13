@@ -6,6 +6,7 @@ import { MODE_LABEL, PLATFORM_LABEL } from './Directory';
 import { NeedsProfile } from './Account';
 import { Panel, useGoBack } from './Shell';
 import { track } from '../analytics';
+import { useCaptcha } from '../captcha';
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const HOSTS: Record<string, string[]> = {
@@ -45,7 +46,7 @@ export function CreateCommunity({ artists }: { artists: Artist[] }) {
   const q = new URLSearchParams(location.search), back = useGoBack('/');
   const [f, setF] = useState({ artist: q.get('artist') || artists[0]?.slug || '', name: '', slug: '', country: q.get('country') || guessCountry(), city: '', languages: 'en', membershipMode: 'request' as Mode, description: '', rules: '' });
   const [slugEdited, setSlugEdited] = useState(false), [links, setLinks] = useState<Link[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const [done, setDone] = useState<{ slug: string } | null>(null);
+  const [done, setDone] = useState<{ slug: string } | null>(null), cap = useCaptcha('create');
   // The artist list can arrive after this form opens (direct link to /new): pick the first artist once it does.
   useEffect(() => { if (artists.length && !artists.some((x) => x.slug === f.artist)) setF((x) => ({ ...x, artist: artists[0].slug })); }, [artists, f.artist]);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p, ...(p.name !== undefined && !slugEdited ? { slug: slugify(p.name) } : {}) }));
@@ -58,7 +59,8 @@ export function CreateCommunity({ artists }: { artists: Artist[] }) {
         e.preventDefault(); if (bad) { setError('Fix the platform links first.'); return; }
         setBusy(true); setError('');
         try {
-          const r = await rpc<{ slug: string }>('community_create', { p: { ...f, city: f.city || null, languages: f.languages.split(/[,\s]+/).filter(Boolean), links } });
+          const p_ticket = await cap.ticket();
+          const r = await rpc<{ slug: string }>('community_create', { p: { ...f, city: f.city || null, languages: f.languages.split(/[,\s]+/).filter(Boolean), links }, p_ticket });
           track('community_registered', { mode: f.membershipMode }); setDone(r);
         } catch (x) { setError(message(x)); } finally { setBusy(false); }
       }}>
@@ -75,7 +77,8 @@ export function CreateCommunity({ artists }: { artists: Artist[] }) {
         <ModePicker value={f.membershipMode} onChange={(m) => set({ membershipMode: m })} />
         <LinksEditor links={links} onChange={setLinks} />
         <p className="fine">You become the owner. New communities are reviewed before they appear publicly. Only the We Are Here team can verify a community.</p>
-        <button className="primary" disabled={busy}>Register community</button>
+        {cap.widget}
+        <button className="primary" disabled={busy || !cap.ready}>Register community</button>
         <p role="alert" className="error">{error}</p>
       </form>
     </NeedsProfile>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { message, rank, rpc, type Community, type Event, type Link, type Mode, type Role } from '../api';
+import { message, rank, rpc, safeHref, type Community, type Event, type Link, type Mode, type Role } from '../api';
 import { countryName } from '../countries';
-import { useSession } from '../auth';
 import { LinksEditor, ModePicker, linkProblem } from './Forms';
 import { NeedsProfile } from './Account';
 import { Panel, useGoBack } from './Shell';
@@ -9,7 +8,7 @@ import { CommunityCard } from './Directory';
 
 type AdminData = Community & { myRole: Role; links: Link[]; events: Event[]; openReports: number;
   requests: { id: string; name: string; message: string; at: string }[];
-  members: { user: string; name: string; role: Role; since: string }[];
+  members: { ref: string; self: boolean; name: string; role: Role; since: string }[]; verificationLapsed: boolean;
   invites: { id: string; expiresAt: string; uses: number; maxUses: number }[] | null };
 const day = (d: string) => new Date(d).toLocaleDateString('en', { day: 'numeric', month: 'short' });
 
@@ -19,7 +18,6 @@ export function Admin({ id }: { id: string }) {
   return <Panel title="Manage community" onBack={back} wide><NeedsProfile why="Sign in to manage your community."><AdminBody id={id} /></NeedsProfile></Panel>;
 }
 function AdminBody({ id }: { id: string }) {
-  const { userId } = useSession();
   const [d, setD] = useState<AdminData | null>(null), [error, setError] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
   const load = useCallback(() => rpc<AdminData>('community_admin', { p_group: id }).then(setD).catch((e) => setError(message(e))), [id]);
   useEffect(() => { void load(); }, [load]);
@@ -27,11 +25,13 @@ function AdminBody({ id }: { id: string }) {
     setBusy(true); setError(''); setNote('');
     try { await fn(); setNote(done); await load(); } catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
-  if (!d) return <p className={error ? 'error' : 'muted'}>{error || 'Loading…'}</p>;
+  if (!d) return error ? <><p className="error" role="alert">{error}</p><button onClick={() => { setError(''); void load(); }}>Try again</button></> : <p className="muted" role="status">Loading…</p>;
   const mine = rank(d.myRole), canAdmin = mine >= 3;
   return <div className="admin">
     <CommunityCard c={d} />
     <p className="muted">Your role: <strong>{d.myRole}</strong> · {countryName(d.country)} · {d.status === 'published' ? 'Published' : d.status === 'pending_review' ? 'Waiting for review' : d.status}{d.verified ? ' · Verified' : ''}</p>
+    {d.verificationLapsed && <p className="box warn">Verification was removed because the name, description, rules, city or links changed. The We Are Here team will review the community again.</p>}
+    {d.status === 'suspended' && <p className="box warn">This community is suspended: its settings are frozen until the We Are Here team reviews it.</p>}
     {note && <p className="box ok" role="status">{note}</p>}
     {error && <p className="error" role="alert">{error}</p>}
 
@@ -45,14 +45,14 @@ function AdminBody({ id }: { id: string }) {
 
     <details className="fold"><summary>Members <small>{d.members.length}</small></summary>
       <ul className="members">{d.members.map((m) => {
-        const manageable = m.user !== userId && rank(m.role) < mine;
-        return <li key={m.user}><span>{m.name}</span>
-          {canAdmin && manageable ? <select aria-label={'Role of ' + m.name} value={m.role} disabled={busy} onChange={(e) => act(() => rpc('community_set_role', { p_group: d.id, p_user: m.user, p_role: e.target.value }), 'Role updated.')}>
+        const manageable = !m.self && rank(m.role) < mine;
+        return <li key={m.ref}><span>{m.name}</span>
+          {canAdmin && manageable ? <select aria-label={'Role of ' + m.name} value={m.role} disabled={busy} onChange={(e) => act(() => rpc('community_set_role', { p_group: d.id, p_member: m.ref, p_role: e.target.value }), 'Role updated.')}>
             {(['admin', 'moderator', 'member'] as Role[]).filter((r) => rank(r) < mine).map((r) => <option key={r}>{r}</option>)}
             {!(['admin', 'moderator', 'member'] as Role[]).filter((r) => rank(r) < mine).includes(m.role) && <option>{m.role}</option>}
           </select> : <span className="role">{m.role}</span>}
-          {manageable && <button className="link" disabled={busy} onClick={() => confirm('Remove ' + m.name + '?') && act(() => rpc('community_remove_member', { p_group: d.id, p_user: m.user }), 'Member removed.')}>Remove</button>}
-          {d.myRole === 'owner' && m.user !== userId && <button className="link" disabled={busy} onClick={() => confirm(`Make ${m.name} the owner? You will become an administrator.`) && act(() => rpc('community_transfer', { p_group: d.id, p_user: m.user }), 'Ownership transferred.')}>Make owner</button>}
+          {manageable && <button className="link" disabled={busy} onClick={() => confirm('Remove ' + m.name + '?') && act(() => rpc('community_remove_member', { p_group: d.id, p_member: m.ref }), 'Member removed.')}>Remove</button>}
+          {d.myRole === 'owner' && !m.self && <button className="link" disabled={busy} onClick={() => confirm(`Make ${m.name} the owner? You will become an administrator.`) && act(() => rpc('community_transfer', { p_group: d.id, p_member: m.ref }), 'Ownership transferred.')}>Make owner</button>}
         </li>; })}</ul>
     </details>
 
@@ -92,7 +92,7 @@ function Invites({ d, busy, act }: { d: AdminData; busy: boolean; act: Act }) {
     <p className="muted">Invitation links let people join even when the community is invite only. Each link is shown once; copy it now.</p>
     <div className="row2"><label>Valid for<select value={days} onChange={(e) => setDays(+e.target.value)}>{[1, 7, 14, 30].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>)}</select></label>
       <label>Uses<select value={uses} onChange={(e) => setUses(+e.target.value)}>{[1, 5, 25, 100].map((n) => <option key={n}>{n}</option>)}</select></label></div>
-    <button disabled={busy} onClick={() => act(async () => { const t = await rpc<string>('community_invite_create', { p_group: d.id, p_days: days, p_max_uses: uses }); setMade(`${location.origin}/community/${d.slug}?invite=${t}`); }, 'Invitation created.')}>Create invitation link</button>
+    <button disabled={busy} onClick={() => act(async () => { const t = await rpc<string>('community_invite_create', { p_group: d.id, p_days: days, p_max_uses: uses }); setMade(`${location.origin}/community/${d.slug}#invite=${t}`); /* a fragment: never sent to servers, logs or analytics */ }, 'Invitation created.')}>Create invitation link</button>
     {made && <p className="box"><input readOnly value={made} aria-label="Invitation link" onFocus={(e) => e.target.select()} /><button onClick={() => navigator.clipboard?.writeText(made)}>Copy</button></p>}
     {(d.invites || []).length > 0 && <ul className="plain">{d.invites!.map((i) => <li key={i.id}>Expires {day(i.expiresAt)} · used {i.uses}/{i.maxUses} <button className="link" disabled={busy} onClick={() => act(() => rpc('community_invite_revoke', { p_invite: i.id }), 'Invitation revoked.')}>Revoke</button></li>)}</ul>}
   </>;
@@ -109,10 +109,16 @@ function Events({ d, busy, act }: { d: AdminData; busy: boolean; act: Act }) {
     </form></>;
 }
 
+/** Links of a community under review, as text: staff check them before publishing. Opening them is a deliberate click. */
+function ReviewLinks({ links }: { links?: { platform: string; url: string; private: boolean }[] }) {
+  if (!links?.length) return <p className="fine">No links.</p>;
+  return <ul className="plain">{links.map((l, i) => <li key={i}><strong>{l.platform}</strong>{l.private ? ' (members only)' : ''}: {safeHref(l.url) ? <a href={safeHref(l.url)} target="_blank" rel="noopener noreferrer nofollow ugc">{l.url}</a> : l.url}</li>)}</ul>;
+}
 /** Oneko staff: publish new communities, verify, handle reports. The database refuses this for everyone else. */
 export function Review() {
   const back = useGoBack('/');
-  const [d, setD] = useState<{ pending: (Community & { createdAt: string })[]; reported: (Community & { reports: { id: string; reason: string; details: string }[] })[] } | null>(null);
+  type Q = Community & { links?: { platform: string; url: string; private: boolean }[] };
+  const [d, setD] = useState<{ pending: (Q & { createdAt: string })[]; reported: (Q & { reports: { id: string; reason: string; details: string }[] })[]; lapsed: Community[]; ownerless: Community[] } | null>(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const load = useCallback(() => rpc<typeof d>('community_review_queue').then(setD).catch((e) => setError(message(e))), []);
   useEffect(() => { void load(); }, [load]);
@@ -121,12 +127,17 @@ export function Review() {
     {error && <p className="error" role="alert">{error}</p>}
     {d && <>
       <section><h2>Waiting for review <small>{d.pending.length}</small></h2>{d.pending.length === 0 && <p className="muted">Nothing to review.</p>}
-        {d.pending.map((c) => <div className="req" key={c.id}><CommunityCard c={c} />{c.description && <p className="quote">{c.description}</p>}<div className="btns">
+        {d.pending.map((c) => <div className="req" key={c.id}><CommunityCard c={c} />{c.description && <p className="quote">{c.description}</p>}<ReviewLinks links={c.links} /><div className="btns">
           <button className="primary" disabled={busy} onClick={() => act({ p_group: c.id, p_status: 'published' })}>Publish</button>
           <button disabled={busy} onClick={() => act({ p_group: c.id, p_status: 'published', p_verified: true })}>Publish and verify</button>
           <button className="danger" disabled={busy} onClick={() => act({ p_group: c.id, p_status: 'suspended' })}>Reject</button></div></div>)}</section>
+      {d.lapsed.length > 0 && <section><h2>Verification removed after edits <small>{d.lapsed.length}</small></h2>{d.lapsed.map((c) => <div className="req" key={c.id}><CommunityCard c={c} /><div className="btns">
+          <button className="primary" disabled={busy} onClick={() => act({ p_group: c.id, p_verified: true })}>Verify again</button>
+          <button disabled={busy} onClick={() => act({ p_group: c.id, p_verified: false })}>Leave unverified</button></div></div>)}</section>}
+      {d.ownerless.length > 0 && <section><h2>Without an owner <small>{d.ownerless.length}</small></h2><p className="muted">An account was deleted and nobody could inherit. Decide whether to archive or suspend.</p>{d.ownerless.map((c) => <div className="req" key={c.id}><CommunityCard c={c} /><div className="btns">
+          <button disabled={busy} onClick={() => act({ p_group: c.id, p_status: 'suspended' })}>Suspend</button></div></div>)}</section>}
       <section><h2>Reported <small>{d.reported.length}</small></h2>{d.reported.length === 0 && <p className="muted">No open reports.</p>}
-        {d.reported.map((c) => <div className="req" key={c.id}><CommunityCard c={c} /><ul className="plain">{c.reports.map((r) => <li key={r.id}><strong>{r.reason}</strong>{r.details ? ' · ' + r.details : ''}</li>)}</ul><div className="btns">
+        {d.reported.map((c) => <div className="req" key={c.id}><CommunityCard c={c} /><ReviewLinks links={c.links} /><ul className="plain">{c.reports.map((r) => <li key={r.id}><strong>{r.reason}</strong>{r.details ? ' · ' + r.details : ''}</li>)}</ul><div className="btns">
           <button disabled={busy} onClick={() => act({ p_group: c.id, p_close_reports: true })}>Dismiss reports</button>
           <button className="danger" disabled={busy} onClick={() => act({ p_group: c.id, p_status: 'suspended', p_close_reports: true })}>Suspend</button>
           {c.verified && <button disabled={busy} onClick={() => act({ p_group: c.id, p_verified: false })}>Remove verification</button>}</div></div>)}</section>

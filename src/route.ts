@@ -7,7 +7,7 @@ export const RESERVED = new Set(['community', 'communities', 'my-communities', '
 export type Route =
   | { name: 'globe'; artist: string | null; country: string | null }
   | { name: 'community'; slug: string } | { name: 'new' } | { name: 'mine' } | { name: 'profile' }
-  | { name: 'admin'; id: string } | { name: 'review' } | { name: 'missing' };
+  | { name: 'admin'; id: string } | { name: 'review' } | { name: 'legal'; page: 'privacy' | 'terms' } | { name: 'missing' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export function parse(path: string): Route {
@@ -19,6 +19,7 @@ export function parse(path: string): Route {
   if ((p[0] === 'profile' || p[0] === 'settings') && p.length === 1) return { name: 'profile' };
   if (p[0] === 'admin' && p[1] === 'community' && UUID.test(p[2] || '') && p.length === 3) return { name: 'admin', id: p[2] };
   if (p[0] === 'admin' && p[1] === 'review' && p.length === 2) return { name: 'review' };
+  if ((p[0] === 'privacy' || p[0] === 'terms') && p.length === 1) return { name: 'legal', page: p[0] };
   if (!RESERVED.has(p[0]) && SLUG.test(p[0]) && p.length <= 2 && (p.length === 1 || SLUG.test(p[1]))) return { name: 'globe', artist: p[0], country: p[1] || null };
   return { name: 'missing' };
 }
